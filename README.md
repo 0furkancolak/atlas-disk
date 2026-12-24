@@ -4,7 +4,7 @@ Diskte yer kaplayanları görsel gösterir (küçük GrandPerspective). Bir klas
 
 Program yalnızca okur; hiçbir dosyayı silmez veya değiştirmez.
 
-![atlas-disk penceresi: iç içe treemap ve sıralı liste](docs/ekran.png)
+![atlas-disk penceresi, açık renkler: iç içe treemap, sıralı liste ve seçili öğenin ayrıntısı](docs/ekran.png)
 
 ## Çalıştırma
 
@@ -93,7 +93,10 @@ Linux'ta derlemeden önce `libfontconfig-dev`, `libxkbcommon-x11-dev` ve `libway
 - Yol çubuğundaki her klasöre tıklanabilir.
 - Arama bütün taramada ada göre yapılır; büyük küçük harf ve aksan fark etmez ("sarki" yazınca "Şarkı" bulunur). `Enter` eşleşmeyi klasöründe gösterir.
 - Yeniden taramada bulunduğunuz klasör korunur. Tarama iptal edilirse önceki sonuç ekranda kalır.
-- Renkler sistemin açık veya koyu temasını izler.
+- Sağdaki liste en büyük öğeleri, altındaki kart seçili öğenin yolunu, boyutunu ve klasöründeki payını gösterir. Listedeki simgeler haritadaki renklerle eşleşir. Dar pencerede yalnızca harita ve seçili öğe kalır, arama yapınca haritanın yerini eşleşmeler alır.
+- Renkler sistemin açık veya koyu temasını izler; sağ üstteki düğmeyle elle de seçilebilir.
+
+![atlas-disk penceresi, koyu renkler](docs/ekran-koyu.png)
 
 | Tuş | İşlev |
 | --- | --- |
@@ -102,9 +105,13 @@ Linux'ta derlemeden önce `libfontconfig-dev`, `libxkbcommon-x11-dev` ve `libway
 | `Cmd+R` veya `r` | Yeniden tarar, `Esc` taramayı iptal eder |
 | `Cmd+O` | Taranacak klasörü seçtirir |
 | `Cmd+Shift+R` | Seçili girdiyi Finder'da gösterir; Linux'ta klasörünü açar |
+| `Cmd+T` | Renkleri değiştirir: sistem, açık, koyu |
+| `Tab`, `Shift+Tab` | Düğmeler arasında gezinir, `Enter` basar |
 | `Cmd+Q`, `Cmd+W` | Kapatır |
 
-Linux'ta `Cmd` yerine `Ctrl` kullanılır.
+Linux'ta `Cmd` yerine `Ctrl` kullanılır. Kısayollar düğmelerin ipuçlarında da yazar.
+
+Simgeler [Lucide](https://lucide.dev) kümesindendir (ISC lisansı, `assets/icons/LICENSE`) ve programın içine gömülüdür. Linux'ta kuruluysa Inter, yoksa Noto Sans, Cantarell veya DejaVu Sans yazı tipi kullanılır; ekran görüntüleri Inter ile alındı.
 
 ## JSON çıktısı
 
@@ -134,9 +141,9 @@ Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targe
 - Bütün ağaç bellekte tutulur. Linux'ta yaklaşık 190 bin dosyalık bir taramada bellek kullanımı 53 MiB oldu; milyonlarca dosyada bu oranda artar.
 - Sistemin yol uzunluğu sınırını (Linux'ta 4096, macOS'ta 1024 bayt) aşan klasörler okunamayan olarak sayılır.
 - Pencere boyutunun değiştiği anda basılan bir tuş, kullanılan `crossterm` kütüphanesinin davranışı nedeniyle bir sonraki tuşa kadar işlenmeyebilir.
-- Pencere Linux'ta sanal ekranda (Xvfb, yazılımla çizim) denendi. Wayland'de ve gerçek ekran kartıyla denenmedi. Koyu renkler kod geçici olarak değiştirilerek görüldü; sistem temasının değişmesi denenmedi.
+- Pencere Linux'ta sanal ekranda (Xvfb, yazılımla çizim) denendi. Wayland'de ve gerçek ekran kartıyla denenmedi. Açık ve koyu renkler düğmeyle seçilerek görüldü; sistem temasının değişmesi denenmedi. Elle seçilen renk kaydedilmez, pencere yeniden açılınca sistemin teması geçerlidir.
 - Klasör seçme penceresi Linux'ta masaüstü portalı ister. Deneme ortamında portal olmadığı için yalnızca hata iletisi görüldü. Dosya yöneticisini açma sahte bir `xdg-open` ile denendi.
 - Arama kutusu basittir: imleç hep sondadır, metin seçilemez ve Çince gibi dillerin giriş yöntemleri desteklenmez. En büyük 1000 eşleşme listelenir.
-- Pencerede alanı 20 pikselkareden küçük kalan girdiler çizilmez, yerleri boş kalır.
+- Pencerede alanı 24 pikselkareden küçük kalan girdiler çizilmez, yerleri boş kalır.
 - Terminalde fare desteği ve arama yoktur; sonuç kaydedilip yeniden açılamaz. Boyutlar 1024 tabanlıdır (KiB, MiB); Finder 1000 tabanlı gösterdiği için sayılar farklı görünür.
 - Yanıt vermeyen bir ağ diskinde düz mod bekler; `Ctrl-C` ile durdurabilirsiniz.
