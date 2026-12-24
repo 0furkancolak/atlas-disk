@@ -77,12 +77,13 @@ fn survives_shrinking_to_a_tiny_terminal() {
     let root = sample_folder();
     let mut session = Session::start(root.path());
     session.wait_for("zzzzz");
-    for (columns, rows) in [(1, 1), (5, 2), (90, 25)] {
+    // Every step waits for output that only a frame of the new size contains. A key that arrives
+    // together with a size change may stay unread until the next key, see the README.
+    for (columns, rows, sign) in [(1, 1, CLEAR_SCREEN), (5, 3, "\x1b[3;1H"), (90, 25, "\x1b[25;1H")] {
         session.resize(columns, rows);
         session.signal(Signal::WINCH);
-        session.wait_for(CLEAR_SCREEN);
+        session.wait_for(sign);
     }
-    session.wait_for("zzzzz");
     session.send("q");
     assert_eq!(session.finish().0, Some(0));
 }

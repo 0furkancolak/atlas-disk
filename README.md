@@ -93,5 +93,6 @@ Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targe
 - Kutuların alanı karakter hücrelerine yuvarlandığı için oranlar yaklaşıktır; kesin değerler listededir.
 - Bütün ağaç bellekte tutulur. Linux'ta yaklaşık 190 bin dosyalık bir taramada bellek kullanımı 53 MiB oldu; milyonlarca dosyada bu oranda artar.
 - Sistemin yol uzunluğu sınırını (Linux'ta 4096, macOS'ta 1024 bayt) aşan klasörler okunamayan olarak sayılır.
+- Pencere boyutunun değiştiği anda basılan bir tuş, kullanılan `crossterm` kütüphanesinin davranışı nedeniyle bir sonraki tuşa kadar işlenmeyebilir.
 - Fare desteği, yeniden tarama, arama ve sonucu kaydetme yoktur. Boyutlar 1024 tabanlıdır (KiB, MiB); Finder 1000 tabanlı gösterdiği için sayılar farklı görünür.
 - Yanıt vermeyen bir ağ diskinde düz mod bekler; `Ctrl-C` ile durdurabilirsiniz.

@@ -9,10 +9,10 @@ use std::process;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use ratatui::DefaultTerminal;
 use ratatui::crossterm::cursor::Show;
 use ratatui::crossterm::event::{self, Event};
 use ratatui::crossterm::execute;
+use ratatui::{DefaultTerminal, Frame};
 use signal_hook::consts::{SIGHUP, SIGINT, SIGQUIT, SIGTERM};
 use signal_hook::iterator::Signals;
 
@@ -42,7 +42,7 @@ enum Input {
 
 pub fn run(scan: Scan) -> io::Result<Outcome> {
     exit_on_signals()?;
-    let mut terminal = ratatui::try_init()?;
+    let mut terminal = start_terminal()?;
     let result = run_screens(&mut terminal, scan);
     ratatui::try_restore()?;
 
@@ -51,12 +51,26 @@ pub fn run(scan: Scan) -> io::Result<Outcome> {
     Ok(Outcome::Finished)
 }
 
+fn start_terminal() -> io::Result<DefaultTerminal> {
+    let _screen = io::stdout().lock();
+    ratatui::try_init()
+}
+
+/// Draws one frame. The lock keeps a signal from restoring the terminal halfway through.
+fn draw(terminal: &mut DefaultTerminal, content: impl FnOnce(&mut Frame)) -> io::Result<()> {
+    let _screen = io::stdout().lock();
+    terminal.draw(content)?;
+    Ok(())
+}
+
 /// Restores the terminal and ends the program when it is told to stop or its terminal is closed.
 /// This has its own thread, because reading keys from a closed terminal never returns.
 fn exit_on_signals() -> io::Result<()> {
     let mut signals = Signals::new([SIGHUP, SIGINT, SIGQUIT, SIGTERM])?;
     thread::Builder::new().name("signals".to_string()).spawn(move || {
         if let Some(signal) = signals.forever().next() {
+            // Waits for a frame that is being drawn, and lets no other one start before the exit.
+            let _screen = io::stdout().lock();
             // Fails when the terminal is gone, and then there is nothing to restore.
             let _ = ratatui::try_restore();
             // Normally the dropped terminal does this, but `exit` drops nothing.
@@ -83,7 +97,7 @@ fn run_screens(terminal: &mut DefaultTerminal, scan: Scan) -> io::Result<Option<
 fn show_progress(terminal: &mut DefaultTerminal, scan: &Scan) -> io::Result<Outcome> {
     let started = Instant::now();
     while !scan.wait(Duration::ZERO) {
-        terminal.draw(|frame| view::draw_progress(frame, &scan.progress(), started.elapsed()))?;
+        draw(terminal, |frame| view::draw_progress(frame, &scan.progress(), started.elapsed()))?;
         if matches!(next_input()?, Input::Action(Action::Quit)) {
             return Ok(Outcome::Interrupted);
         }
@@ -92,7 +106,7 @@ fn show_progress(terminal: &mut DefaultTerminal, scan: &Scan) -> io::Result<Outc
 }
 
 fn browse(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> {
-    terminal.draw(|frame| view::draw_browser(frame, browser))?;
+    draw(terminal, |frame| view::draw_browser(frame, browser))?;
     loop {
         match next_input()? {
             Input::Action(Action::Quit) => return Ok(()),
@@ -102,7 +116,7 @@ fn browse(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<(
             Input::Redraw => {}
             Input::Nothing => continue,
         }
-        terminal.draw(|frame| view::draw_browser(frame, browser))?;
+        draw(terminal, |frame| view::draw_browser(frame, browser))?;
     }
 }
 
