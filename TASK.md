@@ -1,4 +1,4 @@
-# disk-map
+# atlas-disk
 
 Diskte yer kaplayanları görsel gösterir (küçük GrandPerspective).
 
