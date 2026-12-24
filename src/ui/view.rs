@@ -11,13 +11,13 @@ use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::Line;
 use ratatui::widgets::{List, Paragraph, Wrap};
 
-use super::browser::Browser;
+use crate::browser::Browser;
 use crate::format;
 use crate::scan::{Progress, ScanReport};
 use crate::tree::{Node, NodeKind};
 
 const QUIT_HELP: &str = "q quit";
-const KEY_HELP: &str = "up/down select  enter open  backspace back";
+const KEY_HELP: &str = "up/down select  enter open  backspace back  r rescan";
 /// Columns that the size and the share take up in the list.
 const NUMBERS_WIDTH: usize = 19;
 /// The list leaves out the numbers when fewer columns than this remain for the name.
@@ -40,7 +40,8 @@ pub fn draw_progress(frame: &mut Frame, progress: &Progress, elapsed: Duration) 
     frame.render_widget(Paragraph::new(lines), frame.area());
 }
 
-pub fn draw_browser(frame: &mut Frame, browser: &Browser) {
+/// `notice` tells the outcome of the last action. It takes the place of the warnings.
+pub fn draw_browser(frame: &mut Frame, browser: &Browser, notice: Option<&str>) {
     let selected_name = selected_name_lines(browser, frame.area());
     let rows = [
         Constraint::Length(1),
@@ -57,7 +58,7 @@ pub fn draw_browser(frame: &mut Frame, browser: &Browser) {
     map::draw(frame, map, browser);
     draw_list(frame, list, browser);
     frame.render_widget(Paragraph::new(selected_name), name);
-    frame.render_widget(footer_line(browser.report()), footer);
+    frame.render_widget(footer_line(browser.report(), notice), footer);
 }
 
 /// The full name of the selection, because the list may have to cut it.
@@ -93,9 +94,13 @@ fn summary_text(browser: &Browser) -> String {
     format!("{size} in {entries}{incomplete}")
 }
 
-fn footer_line(report: &ScanReport) -> Line<'static> {
+fn footer_line(report: &ScanReport, notice: Option<&str>) -> Line<'static> {
     // Warnings can push the rest of the help off a narrow screen, but not the way out.
     let mut parts = vec![QUIT_HELP.bold(), "  ".into()];
+    if let Some(notice) = notice {
+        parts.push(notice.to_string().yellow());
+        return Line::from(parts);
+    }
     if !report.unreadable.is_empty() {
         parts.push(format!("{} unreadable  ", format::count(report.unreadable.len(), "folder")).yellow());
     }

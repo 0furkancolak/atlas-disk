@@ -6,9 +6,9 @@ use ratatui::backend::TestBackend;
 
 use super::map::cell_layout;
 use super::*;
+use crate::browser::Movement;
 use crate::scan::UnreadableFolder;
 use crate::tree::{ROOT, Tree};
-use crate::ui::keys::Movement;
 
 const MIB: u64 = 1024 * 1024;
 
@@ -39,7 +39,7 @@ fn rendered(width: u16, height: u16, draw: impl FnOnce(&mut Frame)) -> String {
 #[test]
 fn shows_treemap_list_and_omissions() {
     let browser = sample_browser();
-    let screen = rendered(100, 20, |frame| draw_browser(frame, &browser));
+    let screen = rendered(100, 20, |frame| draw_browser(frame, &browser, None));
     let expected = [
         "/data",
         "10.0 MiB in 4 entries",
@@ -70,7 +70,7 @@ fn every_tiny_terminal_size_can_be_drawn() {
     browser.select(Movement::Last);
     for width in 0..=30 {
         for height in 0..=12 {
-            drawn(width, height, |frame| draw_browser(frame, &browser));
+            drawn(width, height, |frame| draw_browser(frame, &browser, None));
             drawn(width, height, |frame| draw_progress(frame, &Progress::default(), Duration::ZERO));
         }
     }
@@ -79,14 +79,14 @@ fn every_tiny_terminal_size_can_be_drawn() {
 #[test]
 fn an_empty_folder_says_so() {
     let browser = Browser::new(ScanReport { tree: Tree::new("/".into(), 0), ..ScanReport::default() });
-    assert!(rendered(80, 10, |frame| draw_browser(frame, &browser)).contains("(empty folder)"));
+    assert!(rendered(80, 10, |frame| draw_browser(frame, &browser, None)).contains("(empty folder)"));
 }
 
 #[test]
 fn a_long_path_keeps_its_end() {
     let name = format!("/{}/the-end", "x".repeat(100));
     let browser = Browser::new(ScanReport { tree: Tree::new(name.into(), 0), ..ScanReport::default() });
-    assert!(rendered(40, 5, |frame| draw_browser(frame, &browser)).contains("xx/the-end"));
+    assert!(rendered(40, 5, |frame| draw_browser(frame, &browser, None)).contains("xx/the-end"));
 }
 
 #[test]
@@ -147,7 +147,7 @@ fn an_unreadable_folder_is_not_called_empty() {
     browser.open_selected();
 
     // Wide enough to keep the message on one line.
-    let screen = rendered(140, 24, |frame| draw_browser(frame, &browser));
+    let screen = rendered(140, 24, |frame| draw_browser(frame, &browser, None));
     assert!(!screen.contains("empty folder"), "{screen}");
     assert!(screen.contains("could not be read"), "{screen}");
     assert!(screen.contains("permission denied"), "{screen}");
@@ -179,7 +179,7 @@ fn long_names_are_marked_in_the_list_and_shown_in_full_when_selected() {
     for length in [40, 78, 90, 250] {
         let name: String = ('a'..='z').cycle().take(length).collect();
         let browser = browser_with_file(&name, MIB);
-        let screen = rendered(80, 24, |frame| draw_browser(frame, &browser));
+        let screen = rendered(80, 24, |frame| draw_browser(frame, &browser, None));
         let row = screen.lines().find(|line| line.contains("100.0%")).unwrap();
         assert!(row.contains('…'), "{row}");
         let text: String = screen.lines().map(|line| line.trim_matches(['"', ' '])).collect();
@@ -190,8 +190,16 @@ fn long_names_are_marked_in_the_list_and_shown_in_full_when_selected() {
 #[test]
 fn the_quit_key_stays_visible_beside_warnings() {
     let browser = sample_browser();
-    let screen = rendered(60, 20, |frame| draw_browser(frame, &browser));
+    let screen = rendered(60, 20, |frame| draw_browser(frame, &browser, None));
     for text in ["q quit", "1 folder unreadable", "2 mount points skipped"] {
         assert!(screen.contains(text), "missing {text:?} in\n{screen}");
     }
+}
+
+#[test]
+fn a_notice_replaces_the_warnings_but_not_the_quit_key() {
+    let browser = sample_browser();
+    let screen = rendered(60, 20, |frame| draw_browser(frame, &browser, Some("Could not scan again")));
+    assert!(screen.contains("q quit  Could not scan again"), "{screen}");
+    assert!(!screen.contains("unreadable"), "{screen}");
 }

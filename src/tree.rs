@@ -1,7 +1,7 @@
 //! The scanned files and folders with their sizes.
 
 use std::cmp::Reverse;
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::path::PathBuf;
 
 /// Position of a node in its tree. Parents always come before their children.
@@ -59,14 +59,15 @@ impl Tree {
         self.nodes[id.0].size = 0;
     }
 
+    /// The nodes on the way from the root to `id`, both included.
+    pub fn lineage(&self, id: NodeId) -> Vec<NodeId> {
+        let mut nodes: Vec<NodeId> = std::iter::successors(Some(id), |&id| self.node(id).parent).collect();
+        nodes.reverse();
+        nodes
+    }
+
     pub fn path(&self, id: NodeId) -> PathBuf {
-        let mut names: Vec<&OsStr> = Vec::new();
-        let mut current = Some(id);
-        while let Some(id) = current {
-            names.push(&self.node(id).name);
-            current = self.node(id).parent;
-        }
-        names.into_iter().rev().collect()
+        self.lineage(id).into_iter().map(|id| &self.node(id).name).collect()
     }
 
     /// Adds the size of every node to its parents and puts the largest children first.

@@ -8,10 +8,10 @@ use ratatui::widgets::Block;
 
 use super::text::{shorten, width};
 use super::{SELECTED, label};
+use crate::browser::Browser;
 use crate::format;
 use crate::tree::Node;
 use crate::treemap::{self, Tile};
-use crate::ui::browser::Browser;
 
 /// A terminal cell is about twice as high as it is wide.
 const CELL_HEIGHT: f64 = 2.0;

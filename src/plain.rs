@@ -15,13 +15,18 @@ const MAX_LISTED_UNREADABLE: usize = 10;
 const CLEAR_LINE: &str = "\r\x1b[2K";
 
 pub fn run(scan: Scan, folder_count: usize) -> io::Result<()> {
+    let report = wait_for_report(scan)?;
+    write_largest_folders(&report, folder_count, &mut io::stdout().lock())?;
+    write_omissions(&report, &mut io::stderr())
+}
+
+/// Shows the progress on stderr if that is a terminal.
+pub fn wait_for_report(scan: Scan) -> io::Result<ScanReport> {
     let mut stderr = io::stderr();
     if stderr.is_terminal() {
         show_progress(&scan, &mut stderr)?;
     }
-    let report = scan.finish();
-    write_largest_folders(&report, folder_count, &mut io::stdout().lock())?;
-    write_omissions(&report, &mut stderr)
+    Ok(scan.finish())
 }
 
 fn show_progress(scan: &Scan, output: &mut impl Write) -> io::Result<()> {

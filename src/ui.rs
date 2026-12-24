@@ -1,6 +1,5 @@
 //! The full screen interface: scan progress first, then the treemap.
 
-mod browser;
 mod keys;
 mod view;
 
@@ -16,9 +15,9 @@ use ratatui::{DefaultTerminal, Frame};
 use signal_hook::consts::{SIGHUP, SIGINT, SIGQUIT, SIGTERM};
 use signal_hook::iterator::Signals;
 
+use crate::browser::Browser;
 use crate::plain;
-use crate::scan::{Scan, ScanReport};
-use browser::Browser;
+use crate::scan::{Scan, Target};
 use keys::Action;
 
 /// Shells report a program that a signal ended as 128 plus the signal number.
@@ -33,6 +32,13 @@ pub enum Outcome {
     Interrupted,
 }
 
+/// Why the user left the treemap.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Request {
+    Quit,
+    Rescan,
+}
+
 enum Input {
     Action(Action),
     /// Nothing to do, but the screen may have to be drawn again.
@@ -40,14 +46,15 @@ enum Input {
     Nothing,
 }
 
-pub fn run(scan: Scan) -> io::Result<Outcome> {
+/// Shows a scan that was started for `target`, which is scanned again on request.
+pub fn run(target: &Target, scan: Scan) -> io::Result<Outcome> {
     exit_on_signals()?;
     let mut terminal = start_terminal()?;
-    let result = run_screens(&mut terminal, scan);
+    let result = run_screens(&mut terminal, target, scan);
     ratatui::try_restore()?;
 
-    let Some(report) = result? else { return Ok(Outcome::Interrupted) };
-    plain::write_omissions(&report, &mut io::stderr())?;
+    let Some(browser) = result? else { return Ok(Outcome::Interrupted) };
+    plain::write_omissions(browser.report(), &mut io::stderr())?;
     Ok(Outcome::Finished)
 }
 
@@ -82,7 +89,7 @@ fn exit_on_signals() -> io::Result<()> {
 }
 
 /// Returns nothing when the user left before the scan was complete.
-fn run_screens(terminal: &mut DefaultTerminal, scan: Scan) -> io::Result<Option<ScanReport>> {
+fn run_screens(terminal: &mut DefaultTerminal, target: &Target, scan: Scan) -> io::Result<Option<Browser>> {
     // The first poll starts to watch for size changes. One that came before it would go unnoticed.
     event::poll(Duration::ZERO)?;
     if show_progress(terminal, &scan)? == Outcome::Interrupted {
@@ -90,8 +97,29 @@ fn run_screens(terminal: &mut DefaultTerminal, scan: Scan) -> io::Result<Option<
         return Ok(None);
     }
     let mut browser = Browser::new(scan.finish());
-    browse(terminal, &mut browser)?;
-    Ok(Some(browser.into_report()))
+    let mut notice = None;
+    while browse(terminal, &mut browser, notice.take())? == Request::Rescan {
+        notice = rescan(terminal, target, &mut browser)?;
+    }
+    Ok(Some(browser))
+}
+
+/// Returns a notice if the browser keeps showing the earlier scan.
+fn rescan(
+    terminal: &mut DefaultTerminal,
+    target: &Target,
+    browser: &mut Browser,
+) -> io::Result<Option<String>> {
+    let scan = match target.scan() {
+        Ok(scan) => scan,
+        Err(error) => return Ok(Some(format!("Could not scan again: {error}"))),
+    };
+    if show_progress(terminal, &scan)? == Outcome::Interrupted {
+        scan.cancel();
+        return Ok(Some("Scan cancelled, this is the earlier one".to_string()));
+    }
+    browser.replace_report(scan.finish());
+    Ok(None)
 }
 
 fn show_progress(terminal: &mut DefaultTerminal, scan: &Scan) -> io::Result<Outcome> {
@@ -105,18 +133,28 @@ fn show_progress(terminal: &mut DefaultTerminal, scan: &Scan) -> io::Result<Outc
     Ok(Outcome::Finished)
 }
 
-fn browse(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> {
-    draw(terminal, |frame| view::draw_browser(frame, browser))?;
+/// The notice disappears with the next key that does something.
+fn browse(
+    terminal: &mut DefaultTerminal,
+    browser: &mut Browser,
+    mut notice: Option<String>,
+) -> io::Result<Request> {
+    draw(terminal, |frame| view::draw_browser(frame, browser, notice.as_deref()))?;
     loop {
-        match next_input()? {
-            Input::Action(Action::Quit) => return Ok(()),
+        let input = next_input()?;
+        if matches!(input, Input::Action(_)) {
+            notice = None;
+        }
+        match input {
+            Input::Action(Action::Quit) => return Ok(Request::Quit),
+            Input::Action(Action::Rescan) => return Ok(Request::Rescan),
             Input::Action(Action::Select(movement)) => browser.select(movement),
             Input::Action(Action::Open) => browser.open_selected(),
             Input::Action(Action::Leave) => browser.leave_folder(),
             Input::Redraw => {}
             Input::Nothing => continue,
         }
-        draw(terminal, |frame| view::draw_browser(frame, browser))?;
+        draw(terminal, |frame| view::draw_browser(frame, browser, notice.as_deref()))?;
     }
 }
 

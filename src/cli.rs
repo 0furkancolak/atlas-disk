@@ -3,11 +3,12 @@
 use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
 
-use crate::scan::Filesystems;
+use crate::scan::{Filesystems, Target};
 
 pub const DEFAULT_FOLDER_COUNT: usize = 20;
 const MAX_FOLDER_COUNT: usize = 100_000;
-const LONG_OPTIONS_WITHOUT_VALUE: [&str; 4] = ["--help", "--version", "--plain", "--all-filesystems"];
+const LONG_OPTIONS_WITHOUT_VALUE: [&str; 6] =
+    ["--help", "--version", "--plain", "--json", "--gui", "--all-filesystems"];
 
 pub const HELP: &str = "\
 atlas-disk: shows what takes up disk space. It only reads, it never deletes.
@@ -20,7 +21,9 @@ Arguments:
 Options:
   -p, --plain            Print the largest folders instead of the treemap
                          (automatic when the output is not a terminal)
-  -n, --count <N>        Number of folders printed in plain mode (default: 20)
+      --json             Print the totals and the largest folders as JSON
+      --gui              Open a window (needs a build with the 'gui' feature)
+  -n, --count <N>        Number of folders in the plain and JSON output (default: 20)
       --all-filesystems  Also scan other file systems mounted below PATH
   -h, --help             Show this help
   -V, --version          Show the version
@@ -30,6 +33,7 @@ Treemap keys:
   PgUp/PgDn, Home/End    Move faster
   Enter, right or l      Open the selected folder
   Backspace, left or h   Go back to the parent folder
+  r                      Scan again
   q, Esc or Ctrl-C       Quit
 ";
 
@@ -42,10 +46,9 @@ pub enum Command {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct ScanRequest {
-    pub root: PathBuf,
+    pub target: Target,
     pub output: OutputMode,
     pub folder_count: usize,
-    pub filesystems: Filesystems,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,6 +56,8 @@ pub enum OutputMode {
     /// The treemap when the output is a terminal, plain text otherwise.
     Automatic,
     Plain,
+    Json,
+    Window,
 }
 
 pub fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Command, String> {
@@ -72,7 +77,9 @@ pub fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Command, S
         match option {
             Some("-h" | "--help") => return Ok(Command::Help),
             Some("-V" | "--version") => return Ok(Command::Version),
-            Some("-p" | "--plain") => output = OutputMode::Plain,
+            Some("-p" | "--plain") => set_output(&mut output, OutputMode::Plain)?,
+            Some("--json") => set_output(&mut output, OutputMode::Json)?,
+            Some("--gui") => set_output(&mut output, OutputMode::Window)?,
             Some("-n" | "--count") => {
                 let value = attached_value.map(OsString::from).or_else(|| arguments.next());
                 folder_count = parse_count(value)?;
@@ -91,7 +98,7 @@ pub fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Command, S
     }
 
     let root = root.unwrap_or_else(|| PathBuf::from("."));
-    Ok(Command::Scan(ScanRequest { root, output, folder_count, filesystems }))
+    Ok(Command::Scan(ScanRequest { target: Target { root, filesystems }, output, folder_count }))
 }
 
 /// Splits `--name=value`. Anything else is returned whole; text that is not UTF-8 is no option.
@@ -105,6 +112,14 @@ fn split_attached_value(argument: &OsStr) -> (Option<&str>, Option<&str>) {
 
 fn looks_like_option(argument: &OsStr) -> bool {
     argument.len() > 1 && argument.as_encoded_bytes().starts_with(b"-")
+}
+
+fn set_output(output: &mut OutputMode, requested: OutputMode) -> Result<(), String> {
+    if *output != OutputMode::Automatic && *output != requested {
+        return Err("only one of --plain, --json and --gui can be used".to_string());
+    }
+    *output = requested;
+    Ok(())
 }
 
 fn set_root(root: &mut Option<PathBuf>, path: OsString) -> Result<(), String> {

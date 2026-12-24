@@ -2,22 +2,15 @@
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
+use crate::browser::Movement;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
     Quit,
     Select(Movement),
     Open,
     Leave,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Movement {
-    Previous,
-    Next,
-    PageUp,
-    PageDown,
-    First,
-    Last,
+    Rescan,
 }
 
 pub fn action_for(key: KeyEvent) -> Option<Action> {
@@ -37,6 +30,7 @@ pub fn action_for(key: KeyEvent) -> Option<Action> {
         KeyCode::End => Some(Action::Select(Movement::Last)),
         KeyCode::Enter | KeyCode::Right | KeyCode::Char('l') => Some(Action::Open),
         KeyCode::Backspace | KeyCode::Left | KeyCode::Char('h') => Some(Action::Leave),
+        KeyCode::Char('r') => Some(Action::Rescan),
         _ => None,
     }
 }

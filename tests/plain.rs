@@ -160,3 +160,27 @@ fn a_reader_that_leaves_early_is_not_an_error() {
     assert!(output.status.success());
     assert!(output.stderr.is_empty());
 }
+
+#[test]
+fn json_output_agrees_with_the_folders() {
+    let root = sample_folder();
+    let (code, stdout, stderr) = run(atlas_disk().args(["--json", "-n", "2"]).arg(root.path()));
+    assert_eq!((code, stderr.as_str()), (Some(0), ""));
+
+    let value: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!((&value["files"], &value["folders"]), (&2.into(), &4.into()));
+    let folders = value["largest_folders"].as_array().unwrap();
+    assert_eq!(folders.len(), 2);
+    let large = root.path().canonicalize().unwrap().join("large");
+    assert_eq!(folders[0]["path"], large.to_str().unwrap());
+    let data = fs::metadata(root.path().join("large/nested/data")).unwrap();
+    assert!(folders[1]["bytes"].as_u64().unwrap() >= data.blocks() * 512);
+}
+
+#[cfg(not(feature = "gui"))]
+#[test]
+fn a_build_without_the_window_says_how_to_get_it() {
+    let (code, stdout, stderr) = run(atlas_disk().arg("--gui"));
+    assert_eq!((code, stdout.as_str()), (Some(1), ""));
+    assert!(stderr.contains("--features gui"), "{stderr}");
+}

@@ -87,3 +87,19 @@ fn survives_shrinking_to_a_tiny_terminal() {
     session.send("q");
     assert_eq!(session.finish().0, Some(0));
 }
+
+#[test]
+fn r_scans_again_and_reports_a_folder_that_is_gone() {
+    let root = sample_folder();
+    let mut session = Session::start(root.path());
+    session.wait_for("zzzzz");
+    fs::write(root.path().join("QQQQQ"), vec![7; 900_000]).unwrap();
+    session.send("r");
+    session.wait_for("QQQQQ");
+
+    fs::remove_dir_all(root.path()).unwrap();
+    session.send("r");
+    session.wait_for("Could not scan again");
+    session.send("q");
+    assert_eq!(session.finish().0, Some(0));
+}

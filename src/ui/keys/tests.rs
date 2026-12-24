@@ -24,3 +24,9 @@ fn arrows_move_and_open() {
     assert_eq!(press(KeyCode::Right, KeyModifiers::NONE), Some(Action::Open));
     assert_eq!(press(KeyCode::Left, KeyModifiers::NONE), Some(Action::Leave));
 }
+
+#[test]
+fn r_scans_again_but_control_r_does_not() {
+    assert_eq!(press(KeyCode::Char('r'), KeyModifiers::NONE), Some(Action::Rescan));
+    assert_eq!(press(KeyCode::Char('r'), KeyModifiers::CONTROL), None);
+}

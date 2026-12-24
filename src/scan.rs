@@ -26,6 +26,19 @@ pub enum Filesystems {
     All,
 }
 
+/// What to scan. Kept so that the same scan can be repeated.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Target {
+    pub root: PathBuf,
+    pub filesystems: Filesystems,
+}
+
+impl Target {
+    pub fn scan(&self) -> io::Result<Scan> {
+        start(&self.root, self.filesystems)
+    }
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Progress {
     pub files: usize,
@@ -59,7 +72,7 @@ pub struct Scan {
 
 /// Starts to scan `root`. Only a root that is not a readable folder is an error;
 /// everything below it that cannot be read is listed in the report.
-pub fn start(root: &Path, filesystems: Filesystems) -> io::Result<Scan> {
+fn start(root: &Path, filesystems: Filesystems) -> io::Result<Scan> {
     // The folder the user names is followed even if it is a link, like /tmp on macOS.
     let root = fs::canonicalize(root)?;
     let metadata = fs::symlink_metadata(&root)?;
