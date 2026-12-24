@@ -86,7 +86,7 @@ cargo install --path . --features gui
 atlas-disk --gui ~/Projects
 ```
 
-Linux'ta derlemeden önce `libxkbcommon-x11-dev` ve `libwayland-dev` paketleri, çalıştırmak için bir Vulkan sürücüsü (örneğin `mesa-vulkan-drivers`) gerekir.
+Linux'ta derlemeden önce `libfontconfig-dev`, `libxkbcommon-x11-dev` ve `libwayland-dev` paketleri, çalıştırmak için bir Vulkan sürücüsü (örneğin `mesa-vulkan-drivers`) gerekir.
 
 - Treemap iç içedir: klasörlerin içindekiler de çizilir. Farenin altındaki girdinin boyutu ve yolu en altta görünür.
 - Haritada bir klasöre tıklayınca içine girilir; bir dosyaya tıklayınca bulunduğu klasör açılır ve dosya seçilir. Listede tek tık seçer, çift tık açar.
