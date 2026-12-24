@@ -4,12 +4,15 @@ Diskte yer kaplayanları görsel gösterir (küçük GrandPerspective). Bir klas
 
 Program yalnızca okur; hiçbir dosyayı silmez veya değiştirmez.
 
+![atlas-disk penceresi: iç içe treemap ve sıralı liste](docs/ekran.png)
+
 ## Çalıştırma
 
 ```sh
 cargo install --path .        # atlas-disk komutunu kurar
 atlas-disk ~/Projects         # treemap ekranını açar
 atlas-disk --plain -n 5 ~     # en büyük 5 klasörü yazar
+atlas-disk --json ~           # sonucu JSON olarak yazar
 ```
 
 Kurmadan `cargo run --release -- ~/Projects` ile de deneyebilirsiniz.
@@ -46,7 +49,7 @@ video/                      foto/                        60.0 MiB  53.2% video/
 
                                                notla…
 video/
-q quit  up/down select  enter open  backspace back
+q quit  up/down select  enter open  backspace back  r rescan
 ```
 
 Sığmayan adlar `…` ile kısaltılır, sığmayan boyutlar kutuya yazılmaz. Seçili girdinin tam adı en alttaki tuş satırının üstünde görünür.
@@ -59,6 +62,7 @@ Sığmayan adlar `…` ile kısaltılır, sığmayan boyutlar kutuya yazılmaz. 
 | `PgUp` / `PgDn`, `Home` / `End` | Listede hızlı gezinir |
 | `Enter`, sağ ok, `l` | Seçili klasörü açar |
 | `Backspace`, sol ok, `h` | Üst klasöre döner |
+| `r` | Yeniden tarar, bulunduğunuz klasörde kalır |
 | `q`, `Esc`, `Ctrl-C` | Çıkar, tarama sürüyorsa iptal eder |
 
 ### Seçenekler
@@ -66,10 +70,45 @@ Sığmayan adlar `…` ile kısaltılır, sığmayan boyutlar kutuya yazılmaz. 
 | Seçenek | İşlev |
 | --- | --- |
 | `-p`, `--plain` | Treemap yerine en büyük klasörleri yazar. Çıktı terminal değilse kendiliğinden seçilir. |
-| `-n N`, `--count N`, `--count=N` | Düz modda yazılacak klasör sayısı (varsayılan 20) |
+| `-n N`, `--count N`, `--count=N` | Düz modda ve JSON çıktısında yazılacak klasör sayısı (varsayılan 20) |
+| `--json` | Sonucu JSON olarak yazar |
+| `--gui` | Pencereyi açar (`gui` özelliğiyle derlendiyse) |
 | `--all-filesystems` | Klasörün altına bağlanmış başka dosya sistemlerini de tarar |
 
 Çıkış kodları: `0` başarılı, `1` verilen klasör yok veya okunamıyor, `2` hatalı argüman, `130` tarama treemap ekranında iptal edildi. Program sinyalle durdurulursa kabuk iki modda da 128 + sinyal numarasını gösterir: HUP 129, INT 130, QUIT 131, TERM 143.
+
+## Pencere
+
+Pencere isteğe bağlıdır ve varsayılan derlemede yoktur, çünkü yüzlerce bağımlılık ekler. Kurmak için güncel kararlı Rust gerekir (1.101 ile denendi):
+
+```sh
+cargo install --path . --features gui
+atlas-disk --gui ~/Projects
+```
+
+Linux'ta derlemeden önce `libxkbcommon-x11-dev` ve `libwayland-dev` paketleri, çalıştırmak için bir Vulkan sürücüsü (örneğin `mesa-vulkan-drivers`) gerekir.
+
+- Treemap iç içedir: klasörlerin içindekiler de çizilir. Farenin altındaki girdinin boyutu ve yolu en altta görünür.
+- Haritada bir klasöre tıklayınca içine girilir; bir dosyaya tıklayınca bulunduğu klasör açılır ve dosya seçilir. Listede tek tık seçer, çift tık açar.
+- Yol çubuğundaki her klasöre tıklanabilir.
+- Arama bütün taramada ada göre yapılır; büyük küçük harf ve aksan fark etmez ("sarki" yazınca "Şarkı" bulunur). `Enter` eşleşmeyi klasöründe gösterir.
+- Yeniden taramada bulunduğunuz klasör korunur. Tarama iptal edilirse önceki sonuç ekranda kalır.
+- Renkler sistemin açık veya koyu temasını izler.
+
+| Tuş | İşlev |
+| --- | --- |
+| oklar, `h` `j` `k` `l`, `Enter`, `Backspace` | Terminaldeki gibi gezinir |
+| `Cmd+F` veya `/` | Arar, `Esc` aramayı kapatır |
+| `Cmd+R` veya `r` | Yeniden tarar, `Esc` taramayı iptal eder |
+| `Cmd+O` | Taranacak klasörü seçtirir |
+| `Cmd+Shift+R` | Seçili girdiyi Finder'da gösterir; Linux'ta klasörünü açar |
+| `Cmd+Q`, `Cmd+W` | Kapatır |
+
+Linux'ta `Cmd` yerine `Ctrl` kullanılır.
+
+## JSON çıktısı
+
+`--json`; `root`, `bytes`, `files`, `folders`, `skipped_mounts`, `largest_folders` (`path`, `bytes`) ve `unreadable` (`path`, `error`) alanlarını yazar. Boyutlar bayttır, `largest_folders` uzunluğu `-n` ile değişir. UTF-8 olmayan adlardaki geçersiz baytlar `�` ile değiştirilir.
 
 ## Nasıl çalışır
 
@@ -79,20 +118,25 @@ Sığmayan adlar `…` ile kısaltılır, sığmayan boyutlar kutuya yazılmaz. 
 4. **Sınırların dışı**: Sembolik bağlantılar izlenmez; yalnızca komutta verdiğiniz klasörün kendisi bağlantı olabilir. Başka dosya sistemleri atlanır ve sayısı bildirilir.
 5. **Hatalar**: Okunamayan alt klasörler taramayı durdurmaz; içlerine girildiğinde nedeni yazılır. Sayıları ekranda, ilk 10 tanesinin yolu ve nedeni program bitince görünür.
 6. **Yerleşim** (`src/treemap.rs`): Squarified treemap algoritması alanı boyutlarla orantılı kutulara böler. Komşu kutular aynı kenar değerini paylaştığı için hücrelere yuvarlanınca üst üste binmez.
+7. **Paylaşılan mantık**: Tarama, gezinme (`src/browser.rs`) ve yerleşim terminal ile pencerede aynıdır. Pencerenin durumu (`src/gui/model.rs`) çizimden ayrıdır ve penceresiz test edilir. Tarama ve arama arka planda çalışır.
 
-Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`.
+Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`. Pencere için son ikisine `--features gui` eklenir.
 
 ## Sınırlar
 
-- **macOS'ta denenmedi.** Program Linux'ta geliştirildi ve çalıştırıldı. macOS (Apple Silicon) için yalnızca kodun derleyici denetiminden (`cargo check --target aarch64-apple-darwin`) geçtiği görüldü. Platforma özgü kod yoktur; aşağıdaki macOS maddeleri de sistemin bilinen davranışına dayanır.
+- **macOS'ta denenmedi.** Program Linux'ta geliştirildi ve çalıştırıldı. macOS (Apple Silicon) için yalnızca kodun derleyici denetiminden (`cargo clippy --target aarch64-apple-darwin`) geçtiği görüldü. Pencere için bu denetimde GPUI'nin Mac'te üretilen gölgelendirici dosyası boş konuldu. Platforma özgü tek kod Finder'ı açan `src/gui/reveal.rs`; aşağıdaki macOS maddeleri de sistemin bilinen davranışına dayanır.
 - macOS'ta `~/Library` gibi korumalı klasörler, terminale "Tam Disk Erişimi" izni verilmediyse okunamayanlar arasında görünebilir.
 - macOS'ta `/` taranırsa `/Users` ayrı bir birimde olduğu için atlanabilir. Bunun yerine doğrudan `~` veya `/System/Volumes/Data` taranabilir.
 - iCloud'da duran, bu bilgisayara indirilmemiş klasörlerin listelenmesi, macOS'un bu listeleri indirmesine yol açabilir.
 - APFS veya Btrfs kopyaları (clone) ortak blokları paylaşsa bile her kopya tam boyutuyla sayılır. Anlık görüntüler ve silinmiş ama açık duran dosyalar görünmez; toplam bu yüzden `df` ile aynı olmayabilir.
-- Treemap yalnızca açık klasörün bir düzeyini çizer. Bir hücreye sığmayan küçük girdiler kutu olarak görünmez ama listede yer alır.
+- Terminaldeki treemap yalnızca açık klasörün bir düzeyini çizer; iç içe görünüm yalnızca pencerede vardır. Bir hücreye sığmayan küçük girdiler kutu olarak görünmez ama listede yer alır.
 - Kutuların alanı karakter hücrelerine yuvarlandığı için oranlar yaklaşıktır; kesin değerler listededir.
 - Bütün ağaç bellekte tutulur. Linux'ta yaklaşık 190 bin dosyalık bir taramada bellek kullanımı 53 MiB oldu; milyonlarca dosyada bu oranda artar.
 - Sistemin yol uzunluğu sınırını (Linux'ta 4096, macOS'ta 1024 bayt) aşan klasörler okunamayan olarak sayılır.
 - Pencere boyutunun değiştiği anda basılan bir tuş, kullanılan `crossterm` kütüphanesinin davranışı nedeniyle bir sonraki tuşa kadar işlenmeyebilir.
-- Fare desteği, yeniden tarama, arama ve sonucu kaydetme yoktur. Boyutlar 1024 tabanlıdır (KiB, MiB); Finder 1000 tabanlı gösterdiği için sayılar farklı görünür.
+- Pencere Linux'ta sanal ekranda (Xvfb, yazılımla çizim) denendi. Wayland'de ve gerçek ekran kartıyla denenmedi. Koyu renkler kod geçici olarak değiştirilerek görüldü; sistem temasının değişmesi denenmedi.
+- Klasör seçme penceresi Linux'ta masaüstü portalı ister. Deneme ortamında portal olmadığı için yalnızca hata iletisi görüldü. Dosya yöneticisini açma sahte bir `xdg-open` ile denendi.
+- Arama kutusu basittir: imleç hep sondadır, metin seçilemez ve Çince gibi dillerin giriş yöntemleri desteklenmez. En büyük 1000 eşleşme listelenir.
+- Pencerede alanı 20 pikselkareden küçük kalan girdiler çizilmez, yerleri boş kalır.
+- Terminalde fare desteği ve arama yoktur; sonuç kaydedilip yeniden açılamaz. Boyutlar 1024 tabanlıdır (KiB, MiB); Finder 1000 tabanlı gösterdiği için sayılar farklı görünür.
 - Yanıt vermeyen bir ağ diskinde düz mod bekler; `Ctrl-C` ile durdurabilirsiniz.
