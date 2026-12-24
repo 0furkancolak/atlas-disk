@@ -1,0 +1,85 @@
+//! Plain text output: the largest folders, and what the scan had to leave out.
+
+use std::io::{self, IsTerminal, Write};
+use std::path::Path;
+use std::time::Duration;
+
+use crate::format;
+use crate::scan::{Progress, Scan, ScanReport};
+use crate::tree::ROOT;
+
+const PROGRESS_INTERVAL: Duration = Duration::from_millis(200);
+/// Unreadable folders beyond this number are only counted.
+const MAX_LISTED_UNREADABLE: usize = 10;
+/// Moves to the start of the line and erases it.
+const CLEAR_LINE: &str = "\r\x1b[2K";
+
+pub fn run(scan: Scan, folder_count: usize) -> io::Result<()> {
+    let mut stderr = io::stderr();
+    if stderr.is_terminal() {
+        show_progress(&scan, &mut stderr)?;
+    }
+    let report = scan.finish();
+    write_largest_folders(&report, folder_count, &mut io::stdout().lock())?;
+    write_omissions(&report, &mut stderr)
+}
+
+fn show_progress(scan: &Scan, output: &mut impl Write) -> io::Result<()> {
+    while !scan.wait(PROGRESS_INTERVAL) {
+        write!(output, "{CLEAR_LINE}Scanning: {}", progress_text(&scan.progress()))?;
+        output.flush()?;
+    }
+    write!(output, "{CLEAR_LINE}")
+}
+
+fn progress_text(progress: &Progress) -> String {
+    let files = format::count(progress.files, "file");
+    let folders = format::count(progress.folders, "folder");
+    format!("{files}, {folders}, {}, {} unreadable", format::size(progress.bytes), progress.unreadable)
+}
+
+fn write_largest_folders(report: &ScanReport, count: usize, output: &mut impl Write) -> io::Result<()> {
+    let tree = &report.tree;
+    let root = tree.node(ROOT);
+    let root_path = tree.path(ROOT);
+    writeln!(output, "{}", shown_path(&root_path))?;
+    let files = format::count(report.files, "file");
+    let folders = format::count(report.folders, "folder");
+    writeln!(output, "{} in {files} and {folders}\n", format::size(root.size))?;
+
+    for folder in tree.largest_folders(count) {
+        let size = tree.node(folder).size;
+        let path = tree.path(folder);
+        let shown = path.strip_prefix(&root_path).unwrap_or(&path);
+        let (size, share) = (format::size(size), format::percent(size, root.size));
+        writeln!(output, "{size:>11} {share:>6}  {}", shown_path(shown))?;
+    }
+    output.flush()
+}
+
+/// Says what is missing from the totals. Writes nothing when the scan was complete.
+pub fn write_omissions(report: &ScanReport, output: &mut impl Write) -> io::Result<()> {
+    if report.skipped_mounts > 0 {
+        let mounts = format::count(report.skipped_mounts, "mount point");
+        writeln!(output, "Skipped {mounts} on other file systems (see --all-filesystems).")?;
+    }
+    if report.unreadable.is_empty() {
+        return Ok(());
+    }
+    writeln!(output, "Could not fully read {}:", format::count(report.unreadable.len(), "folder"))?;
+    for folder in report.unreadable.iter().take(MAX_LISTED_UNREADABLE) {
+        writeln!(output, "  {}: {}", shown_path(&folder.path), folder.error)?;
+    }
+    let hidden = report.unreadable.len().saturating_sub(MAX_LISTED_UNREADABLE);
+    if hidden > 0 {
+        writeln!(output, "  and {hidden} more")?;
+    }
+    Ok(())
+}
+
+fn shown_path(path: &Path) -> String {
+    format::clean_name(path.as_os_str())
+}
+
+#[cfg(test)]
+mod tests;

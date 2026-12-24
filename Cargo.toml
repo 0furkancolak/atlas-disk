@@ -1,0 +1,21 @@
+[package]
+name = "disk-map"
+version = "0.1.0"
+edition = "2024"
+description = "Shows what takes up disk space as a treemap in the terminal"
+publish = false
+
+[dependencies]
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
+signal-hook = { version = "0.3", default-features = false, features = ["iterator"] }
+
+[dev-dependencies]
+rustix = { version = "1", features = ["process", "pty", "termios"] }
+tempfile = "3"
+
+# A panicking scan thread must stop the program: the other threads would wait for it forever.
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"

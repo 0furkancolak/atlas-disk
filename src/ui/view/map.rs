@@ -1,0 +1,61 @@
+//! Draws the open folder as a treemap.
+
+use ratatui::Frame;
+use ratatui::layout::Rect;
+use ratatui::style::{Color, Style};
+use ratatui::text::Line;
+use ratatui::widgets::Block;
+
+use super::{SELECTED, label};
+use crate::format;
+use crate::treemap::{self, Tile};
+use crate::ui::browser::Browser;
+
+/// A terminal cell is about twice as high as it is wide.
+const CELL_HEIGHT: f64 = 2.0;
+/// Dark backgrounds from the 256 colour palette, which the macOS Terminal supports too.
+const TILE_COLORS: [Color; 7] = [
+    Color::Indexed(24),
+    Color::Indexed(130),
+    Color::Indexed(29),
+    Color::Indexed(90),
+    Color::Indexed(238),
+    Color::Indexed(88),
+    Color::Indexed(61),
+];
+
+pub fn draw(frame: &mut Frame, area: Rect, browser: &Browser) {
+    let entries = browser.entries();
+    let sizes: Vec<u64> = entries.iter().map(|&entry| browser.node(entry).size).collect();
+    for (position, cells) in cell_layout(&sizes, area).into_iter().enumerate() {
+        if cells.is_empty() {
+            continue;
+        }
+        let node = browser.node(entries[position]);
+        let style = if position == browser.selected() { SELECTED } else { tile_style(position) };
+        frame.render_widget(Block::new().style(style), cells);
+        let texts = [label(node), format::size(node.size)];
+        for (row, text) in cells.rows().zip(texts) {
+            frame.render_widget(Line::from(text), row);
+        }
+    }
+}
+
+fn tile_style(position: usize) -> Style {
+    Style::new().fg(Color::White).bg(TILE_COLORS[position % TILE_COLORS.len()])
+}
+
+/// One rectangle per size. Entries too small for a single cell get an empty one.
+pub fn cell_layout(sizes: &[u64], area: Rect) -> Vec<Rect> {
+    let bounds = Tile::new(f64::from(area.width), f64::from(area.height) * CELL_HEIGHT);
+    treemap::layout(sizes, bounds).iter().map(|tile| to_cells(tile, area)).collect()
+}
+
+fn to_cells(tile: &Tile, area: Rect) -> Rect {
+    // The values are never negative and never larger than the area, so they fit into u16.
+    let left = tile.left.round() as u16;
+    let right = tile.right.round() as u16;
+    let top = (tile.top / CELL_HEIGHT).round() as u16;
+    let bottom = (tile.bottom / CELL_HEIGHT).round() as u16;
+    Rect::new(area.x + left, area.y + top, right - left, bottom - top)
+}
