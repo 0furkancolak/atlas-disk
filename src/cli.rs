@@ -7,6 +7,7 @@ use crate::scan::Filesystems;
 
 pub const DEFAULT_FOLDER_COUNT: usize = 20;
 const MAX_FOLDER_COUNT: usize = 100_000;
+const LONG_OPTIONS_WITHOUT_VALUE: [&str; 4] = ["--help", "--version", "--plain", "--all-filesystems"];
 
 pub const HELP: &str = "\
 atlas-disk: shows what takes up disk space. It only reads, it never deletes.
@@ -62,11 +63,20 @@ pub fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Command, S
     let mut filesystems = Filesystems::RootOnly;
 
     while let Some(argument) = arguments.next() {
-        match argument.to_str() {
+        let (option, attached_value) = split_attached_value(&argument);
+        if let Some(name) = option.filter(|name| LONG_OPTIONS_WITHOUT_VALUE.contains(name))
+            && attached_value.is_some()
+        {
+            return Err(format!("option '{name}' does not take a value"));
+        }
+        match option {
             Some("-h" | "--help") => return Ok(Command::Help),
             Some("-V" | "--version") => return Ok(Command::Version),
             Some("-p" | "--plain") => output = OutputMode::Plain,
-            Some("-n" | "--count") => folder_count = parse_count(arguments.next())?,
+            Some("-n" | "--count") => {
+                let value = attached_value.map(OsString::from).or_else(|| arguments.next());
+                folder_count = parse_count(value)?;
+            }
             Some("--all-filesystems") => filesystems = Filesystems::All,
             Some("--") => {
                 for path in arguments.by_ref() {
@@ -82,6 +92,15 @@ pub fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Command, S
 
     let root = root.unwrap_or_else(|| PathBuf::from("."));
     Ok(Command::Scan(ScanRequest { root, output, folder_count, filesystems }))
+}
+
+/// Splits `--name=value`. Anything else is returned whole; text that is not UTF-8 is no option.
+fn split_attached_value(argument: &OsStr) -> (Option<&str>, Option<&str>) {
+    let text = argument.to_str();
+    match text.and_then(|text| text.split_once('=')) {
+        Some((name, value)) if name.len() > 2 && name.starts_with("--") => (Some(name), Some(value)),
+        _ => (text, None),
+    }
 }
 
 fn looks_like_option(argument: &OsStr) -> bool {

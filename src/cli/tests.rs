@@ -71,3 +71,25 @@ fn rejects_bad_input() {
         assert!(parse_text(arguments).is_err(), "{arguments:?} was accepted");
     }
 }
+
+#[test]
+fn a_long_option_takes_its_value_after_an_equals_sign_too() {
+    assert_eq!(scan_request(&["--count=5", "/data"]), scan_request(&["--count", "5", "/data"]));
+    for bad in ["--count=", "--count=0", "--count=5=5", "--unknown=5", "--=5", "-n=5"] {
+        assert!(parse_text(&[bad]).is_err(), "{bad} was accepted");
+    }
+}
+
+#[test]
+fn an_option_without_a_value_rejects_one() {
+    for option in ["--plain", "--all-filesystems", "--help", "--version"] {
+        let expected = format!("option '{option}' does not take a value");
+        assert_eq!(parse_text(&[&format!("{option}=yes")]), Err(expected));
+    }
+}
+
+#[test]
+fn an_equals_sign_in_a_path_is_kept() {
+    assert_eq!(scan_request(&["a=b"]).root, PathBuf::from("a=b"));
+    assert_eq!(scan_request(&["--", "--count=5"]).root, PathBuf::from("--count=5"));
+}

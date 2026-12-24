@@ -66,7 +66,7 @@ Sığmayan adlar `…` ile kısaltılır, sığmayan boyutlar kutuya yazılmaz. 
 | Seçenek | İşlev |
 | --- | --- |
 | `-p`, `--plain` | Treemap yerine en büyük klasörleri yazar. Çıktı terminal değilse kendiliğinden seçilir. |
-| `-n N`, `--count N` | Düz modda yazılacak klasör sayısı (varsayılan 20) |
+| `-n N`, `--count N`, `--count=N` | Düz modda yazılacak klasör sayısı (varsayılan 20) |
 | `--all-filesystems` | Klasörün altına bağlanmış başka dosya sistemlerini de tarar |
 
 Çıkış kodları: `0` başarılı, `1` verilen klasör yok veya okunamıyor, `2` hatalı argüman, `130` tarama treemap ekranında iptal edildi. Program sinyalle durdurulursa kabuk iki modda da 128 + sinyal numarasını gösterir: HUP 129, INT 130, QUIT 131, TERM 143.
