@@ -1,6 +1,8 @@
 mod browser;
 mod cli;
 mod format;
+#[cfg(feature = "gui")]
+mod gui;
 mod json;
 mod plain;
 mod scan;

@@ -1,6 +1,9 @@
 //! Squarified treemap layout: splits an area into tiles that are proportional to weights
 //! and as close to squares as possible (Bruls, Huizing and van Wijk).
 
+#[cfg(feature = "gui")]
+pub mod nested;
+
 /// A rectangle given by its edges. Neighbours share the exact same edge value,
 /// so rounding the edges to terminal cells can neither overlap nor leave a gap.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -32,6 +35,11 @@ impl Tile {
 
     pub fn area(&self) -> f64 {
         self.width() * self.height()
+    }
+
+    #[cfg(feature = "gui")]
+    fn contains(&self, x: f64, y: f64) -> bool {
+        (self.left..self.right).contains(&x) && (self.top..self.bottom).contains(&y)
     }
 
     fn longer_axis(&self) -> Axis {

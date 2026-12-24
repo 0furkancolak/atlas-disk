@@ -14,7 +14,7 @@ use ratatui::widgets::{List, Paragraph, Wrap};
 use crate::browser::Browser;
 use crate::format;
 use crate::scan::{Progress, ScanReport};
-use crate::tree::{Node, NodeKind};
+use crate::tree::Node;
 
 const QUIT_HELP: &str = "q quit";
 const KEY_HELP: &str = "up/down select  enter open  backspace back  r rescan";
@@ -63,7 +63,7 @@ pub fn draw_browser(frame: &mut Frame, browser: &Browser, notice: Option<&str>) 
 
 /// The full name of the selection, because the list may have to cut it.
 fn selected_name_lines(browser: &Browser, screen: Rect) -> Vec<Line<'static>> {
-    let name = browser.entries().get(browser.selected()).map(|&entry| label(browser.node(entry)));
+    let name = browser.entries().get(browser.selected()).map(|&entry| format::label(browser.node(entry)));
     let max_lines = (usize::from(screen.height) / LINES_PER_NAME_LINE).max(1);
     let lines = text::wrap_at_most(&name.unwrap_or_default(), usize::from(screen.width), max_lines);
     lines.into_iter().map(Line::from).collect()
@@ -138,21 +138,12 @@ fn first_visible(selected: usize, count: usize, height: usize) -> usize {
 }
 
 fn row_text(node: &Node, folder_size: u64, columns: usize) -> String {
-    let name = label(node);
+    let name = format::label(node);
     if columns < NUMBERS_WIDTH + MIN_NAME_WIDTH {
         return text::shorten(&name, columns);
     }
     let (size, share) = (format::size(node.size), format::percent(node.size, folder_size));
     format!("{size:>11} {share:>6} {}", text::shorten(&name, columns - NUMBERS_WIDTH))
-}
-
-fn label(node: &Node) -> String {
-    let name = format::clean_name(&node.name);
-    match node.kind {
-        NodeKind::Folder => format!("{name}/"),
-        NodeKind::File => name,
-        NodeKind::ExtraHardLink => format!("{name} (hard link)"),
-    }
 }
 
 #[cfg(test)]

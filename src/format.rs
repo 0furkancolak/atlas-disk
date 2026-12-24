@@ -2,6 +2,8 @@
 
 use std::ffi::OsStr;
 
+use crate::tree::{Node, NodeKind};
+
 const UNITS: [&str; 6] = ["KiB", "MiB", "GiB", "TiB", "PiB", "EiB"];
 const UNIT_STEP: f64 = 1024.0;
 /// From here on, one decimal would round up to "1024.0", so the next unit is used.
@@ -35,6 +37,16 @@ pub fn count(number: usize, noun: &str) -> String {
 pub fn clean_name(name: &OsStr) -> String {
     let replace_control = |c: char| if c.is_control() { char::REPLACEMENT_CHARACTER } else { c };
     name.to_string_lossy().chars().map(replace_control).collect()
+}
+
+/// The name as the lists show it: folders end with a slash.
+pub fn label(node: &Node) -> String {
+    let name = clean_name(&node.name);
+    match node.kind {
+        NodeKind::Folder => format!("{name}/"),
+        NodeKind::File => name,
+        NodeKind::ExtraHardLink => format!("{name} (hard link)"),
+    }
 }
 
 #[cfg(test)]

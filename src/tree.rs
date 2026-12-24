@@ -70,6 +70,12 @@ impl Tree {
         self.lineage(id).into_iter().map(|id| &self.node(id).name).collect()
     }
 
+    /// Every node except the root.
+    #[cfg(feature = "gui")]
+    pub fn below_root(&self) -> impl Iterator<Item = (NodeId, &Node)> {
+        self.nodes.iter().enumerate().skip(1).map(|(index, node)| (NodeId(index), node))
+    }
+
     /// Adds the size of every node to its parents and puts the largest children first.
     /// Must run exactly once, after the last `add`.
     pub fn add_up_sizes(&mut self) {

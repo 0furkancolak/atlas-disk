@@ -8,7 +8,7 @@ use super::map::cell_layout;
 use super::*;
 use crate::browser::Movement;
 use crate::scan::UnreadableFolder;
-use crate::tree::{ROOT, Tree};
+use crate::tree::{NodeKind, ROOT, Tree};
 
 const MIB: u64 = 1024 * 1024;
 

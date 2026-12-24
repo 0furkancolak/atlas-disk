@@ -6,8 +6,8 @@ use ratatui::style::{Color, Style};
 use ratatui::text::Line;
 use ratatui::widgets::Block;
 
+use super::SELECTED;
 use super::text::{shorten, width};
-use super::{SELECTED, label};
 use crate::browser::Browser;
 use crate::format;
 use crate::tree::Node;
@@ -44,7 +44,7 @@ pub fn draw(frame: &mut Frame, area: Rect, browser: &Browser) {
 
 /// The name, and the size if it fits: "17." instead of "17.7 MiB" would be misread.
 fn tile_texts(node: &Node, columns: usize) -> Vec<String> {
-    let mut texts = vec![shorten(&label(node), columns)];
+    let mut texts = vec![shorten(&format::label(node), columns)];
     let size = format::size(node.size);
     if width(&size) <= columns {
         texts.push(size);

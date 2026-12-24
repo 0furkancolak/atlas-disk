@@ -19,6 +19,22 @@ pub enum Movement {
     Last,
 }
 
+impl Movement {
+    /// The position after moving in a list with `count` rows. Stays inside the list.
+    pub fn apply(self, position: usize, count: usize) -> usize {
+        let last = count.saturating_sub(1);
+        let target = match self {
+            Movement::Previous => position.saturating_sub(1),
+            Movement::Next => position + 1,
+            Movement::PageUp => position.saturating_sub(PAGE_SIZE),
+            Movement::PageDown => position + PAGE_SIZE,
+            Movement::First => 0,
+            Movement::Last => last,
+        };
+        target.min(last)
+    }
+}
+
 pub struct Browser {
     report: Arc<ScanReport>,
     folder: NodeId,
@@ -63,16 +79,7 @@ impl Browser {
     }
 
     pub fn select(&mut self, movement: Movement) {
-        let last = self.entries().len().saturating_sub(1);
-        let target = match movement {
-            Movement::Previous => self.selected.saturating_sub(1),
-            Movement::Next => self.selected + 1,
-            Movement::PageUp => self.selected.saturating_sub(PAGE_SIZE),
-            Movement::PageDown => self.selected + PAGE_SIZE,
-            Movement::First => 0,
-            Movement::Last => last,
-        };
-        self.selected = target.min(last);
+        self.selected = movement.apply(self.selected, self.entries().len());
     }
 
     /// Does nothing when the selection is not a folder.

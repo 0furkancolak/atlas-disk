@@ -95,7 +95,34 @@ fn thread_count() -> usize {
     thread::available_parallelism().map_or(MIN_THREADS, |count| count.get().clamp(MIN_THREADS, MAX_THREADS))
 }
 
+/// Watches and stops a scan that another thread waits for.
+#[cfg(feature = "gui")]
+#[derive(Clone)]
+pub struct ScanControl {
+    shared: Arc<Shared>,
+}
+
+#[cfg(feature = "gui")]
+impl ScanControl {
+    pub fn progress(&self) -> Progress {
+        self.shared.progress()
+    }
+
+    pub fn cancel(&self) {
+        self.shared.cancel();
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.shared.is_cancelled()
+    }
+}
+
 impl Scan {
+    #[cfg(feature = "gui")]
+    pub fn control(&self) -> ScanControl {
+        ScanControl { shared: Arc::clone(&self.shared) }
+    }
+
     fn add_thread(&mut self) -> io::Result<()> {
         let shared = Arc::clone(&self.shared);
         let thread = thread::Builder::new().name("scan".to_string()).spawn(move || {

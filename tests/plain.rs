@@ -184,3 +184,14 @@ fn a_build_without_the_window_says_how_to_get_it() {
     assert_eq!((code, stdout.as_str()), (Some(1), ""));
     assert!(stderr.contains("--features gui"), "{stderr}");
 }
+
+#[cfg(all(feature = "gui", target_os = "linux"))]
+#[test]
+fn the_window_needs_a_display() {
+    let root = sample_folder();
+    let mut command = atlas_disk();
+    command.arg("--gui").arg(root.path()).env_remove("DISPLAY").env_remove("WAYLAND_DISPLAY");
+    let (code, stdout, stderr) = run(&mut command);
+    assert_eq!((code, stdout.as_str()), (Some(1), ""));
+    assert!(stderr.contains("no display"), "{stderr}");
+}
