@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 #[cfg(target_os = "macos")]
 pub const LABEL: &str = "Show in Finder";
 #[cfg(not(target_os = "macos"))]
-pub const LABEL: &str = "Open in file manager";
+pub const LABEL: &str = "Show in folder";
 
 /// Waits for the command, so this must not run on the thread of the window.
 pub fn reveal(path: &Path) -> io::Result<()> {

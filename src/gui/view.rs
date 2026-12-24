@@ -5,15 +5,22 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    App, ClickEvent, Context, FocusHandle, KeyDownEvent, MouseDownEvent, MouseExitEvent, MouseMoveEvent,
-    PathPromptOptions, ScrollStrategy, Task, UniformListScrollHandle, Window,
+    App, ClickEvent, Context, Div, FocusHandle, KeyDownEvent, MouseDownEvent, MouseExitEvent, MouseMoveEvent,
+    PathPromptOptions, ScrollStrategy, Task, UniformListScrollHandle, Window, div, prelude::*, px,
 };
 
-mod parts;
+mod details;
+mod footer;
+mod list;
+mod map_area;
+mod toolbar;
 
+use super::fonts::Fonts;
 use super::keys::{self, Command, InputMode, MainModifier};
 use super::map::Map;
 use super::model::{Model, StartedScan};
+use super::theme::{Theme, ThemeChoice};
+use super::widgets::BODY_SIZE;
 use super::{reveal, search};
 use crate::scan::{Scan, Target};
 use crate::tree::{NodeId, NodeKind};
@@ -21,8 +28,31 @@ use crate::tree::{NodeId, NodeKind};
 /// How often the numbers of a running scan are updated.
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 
+/// Narrower windows show the list only while searching.
+const MIN_WIDE_WIDTH: f32 = 860.;
+/// Lower windows describe the selection in one line, or not at all.
+const MIN_TALL_HEIGHT: f32 = 600.;
+const MIN_MEDIUM_HEIGHT: f32 = 400.;
+
+/// How much fits into the window next to each other.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WidthClass {
+    Narrow,
+    Wide,
+}
+
+/// How much fits into the window on top of each other.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum HeightClass {
+    Low,
+    Medium,
+    Tall,
+}
+
 pub struct AtlasView {
     model: Model,
+    theme_choice: ThemeChoice,
+    fonts: Fonts,
     map: Map,
     list_scroll: UniformListScrollHandle,
     focus: FocusHandle,
@@ -41,6 +71,8 @@ impl AtlasView {
         let started = model.watch(target, scan);
         let mut view = Self {
             model,
+            theme_choice: ThemeChoice::default(),
+            fonts: Fonts::choose(&cx.text_system().all_font_names()),
             map: Map::default(),
             list_scroll: UniformListScrollHandle::new(),
             focus,
@@ -87,10 +119,29 @@ impl AtlasView {
         cx.notify();
     }
 
-    fn on_key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+    fn theme(&self, window: &Window) -> Theme {
+        Theme::new(self.theme_choice, window.appearance(), self.fonts)
+    }
+
+    fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let key = event.keystroke.key.as_str();
+        if key == "tab" {
+            if event.keystroke.modifiers.shift {
+                window.focus_prev(cx)
+            } else {
+                window.focus_next(cx)
+            }
+            cx.stop_propagation();
+            return;
+        }
+        if matches!(key, "enter" | "space") && !self.focus.is_focused(window) {
+            // Presses the button that has the focus.
+            return;
+        }
         let is_held = event.keystroke.modifiers.secondary(cx);
         let main = if is_held { MainModifier::Held } else { MainModifier::Free };
         if let Some(command) = keys::command_for(&event.keystroke, main, self.model.input_mode()) {
+            self.focus.focus(window, cx);
             self.run(command, cx);
             cx.stop_propagation();
         }
@@ -107,9 +158,10 @@ impl AtlasView {
             }
             Command::ChooseFolder => self.choose_folder(cx),
             Command::Reveal => self.reveal_selected(cx),
+            Command::ChangeTheme => self.theme_choice = self.theme_choice.next(),
             Command::StartSearch => self.model.start_search(),
             Command::Cancel if self.model.input_mode() == InputMode::Search => self.model.end_search(),
-            Command::Cancel => self.model.cancel_scan(),
+            Command::Cancel | Command::CancelScan => self.model.cancel_scan(),
             Command::Type(text) => self.type_text(&text, cx),
             Command::DeleteCharacter => {
                 self.model.delete_character();
@@ -246,5 +298,87 @@ fn on_click(
     command: Command,
     cx: &Context<AtlasView>,
 ) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
-    cx.listener(move |view, _, _, cx| view.run(command.clone(), cx))
+    cx.listener(move |view, event: &ClickEvent, window, cx| {
+        // After a click with the mouse the keys go on moving in the list.
+        if !event.is_keyboard() {
+            view.focus.focus(window, cx);
+        }
+        view.run(command.clone(), cx);
+    })
+}
+
+impl WidthClass {
+    fn of(window: &Window) -> Self {
+        if window.viewport_size().width >= px(MIN_WIDE_WIDTH) { Self::Wide } else { Self::Narrow }
+    }
+}
+
+impl HeightClass {
+    fn of(window: &Window) -> Self {
+        match window.viewport_size().height {
+            height if height >= px(MIN_TALL_HEIGHT) => Self::Tall,
+            height if height >= px(MIN_MEDIUM_HEIGHT) => Self::Medium,
+            _ => Self::Low,
+        }
+    }
+}
+
+impl Render for AtlasView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = self.theme(window);
+        let (width, height) = (WidthClass::of(window), HeightClass::of(window));
+        div()
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Self::on_key))
+            .size_full()
+            .flex()
+            .flex_col()
+            .bg(theme.background)
+            .font_family(theme.fonts.text)
+            .text_color(theme.text)
+            .text_size(BODY_SIZE)
+            .child(self.toolbar(width, &theme, cx))
+            .child(self.path_bar(&theme, cx))
+            .child(self.body(width, height, &theme, cx))
+            .child(self.footer(&theme))
+    }
+}
+
+impl AtlasView {
+    fn body(&self, width: WidthClass, height: HeightClass, theme: &Theme, cx: &Context<Self>) -> Div {
+        let body = div().flex_1().min_h_0().flex().gap(px(12.)).px(px(16.));
+        // Also before the first result and in empty folders.
+        if self.model.rows().is_empty() && self.model.matches().is_none() {
+            return body.child(self.map_card(theme, cx));
+        }
+        let is_searching = self.model.matches().is_some();
+        match width {
+            WidthClass::Wide => body.child(self.map_card(theme, cx)).child(
+                column()
+                    .w(px(340.))
+                    .flex_none()
+                    .child(self.list_card(theme, cx))
+                    .children(self.details(height, theme, cx)),
+            ),
+            WidthClass::Narrow => body.child(
+                column()
+                    .flex_1()
+                    .min_w_0()
+                    .when(is_searching, |column| column.child(self.list_card(theme, cx)))
+                    .when(!is_searching, |column| column.child(self.map_card(theme, cx)))
+                    .children(self.details(height.at_most_medium(), theme, cx)),
+            ),
+        }
+    }
+}
+
+impl HeightClass {
+    /// The full details need a column of their own.
+    fn at_most_medium(self) -> Self {
+        if self == Self::Tall { Self::Medium } else { self }
+    }
+}
+
+fn column() -> Div {
+    div().h_full().flex().flex_col().gap(px(12.))
 }

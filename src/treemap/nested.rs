@@ -7,6 +7,8 @@ use crate::tree::{NodeId, NodeKind, Tree};
 #[derive(Debug, Clone, Copy)]
 pub struct Spacing {
     pub header: f64,
+    /// Narrower folders have no header, because no label fits there.
+    pub min_header_width: f64,
     pub padding: f64,
     /// Contents are drawn only if both sides of the space for them have this length.
     pub min_inner_side: f64,
@@ -52,9 +54,10 @@ pub fn tile_at(tiles: &[NestedTile], x: f64, y: f64) -> Option<&NestedTile> {
 }
 
 fn inner_area(tile: &Tile, spacing: &Spacing) -> Option<Tile> {
+    let has_header = tile.width() >= spacing.min_header_width;
     let inner = Tile {
         left: tile.left + spacing.padding,
-        top: tile.top + spacing.header,
+        top: tile.top + if has_header { spacing.header } else { spacing.padding },
         right: tile.right - spacing.padding,
         bottom: tile.bottom - spacing.padding,
     };

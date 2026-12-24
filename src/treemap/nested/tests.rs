@@ -1,7 +1,8 @@
 use super::*;
 use crate::tree::ROOT;
 
-const SPACING: Spacing = Spacing { header: 16.0, padding: 3.0, min_inner_side: 10.0, min_area: 16.0 };
+const SPACING: Spacing =
+    Spacing { header: 16.0, min_header_width: 40.0, padding: 3.0, min_inner_side: 10.0, min_area: 16.0 };
 
 /// The root holds big(600: x 400, y 200), file(300) and tiny(100 files of size 1).
 fn sample() -> Tree {
@@ -81,4 +82,12 @@ fn any_window_size_and_empty_folders_are_fine() {
     }
     let empty = Tree::new("/".into(), 5);
     assert!(layout_folder(&empty, ROOT, Tile::new(100.0, 100.0), &SPACING).is_empty());
+}
+
+#[test]
+fn folders_that_are_too_narrow_for_a_label_have_no_header() {
+    let narrow = Tile::new(SPACING.min_header_width - 1.0, 100.0);
+    let wide = Tile::new(SPACING.min_header_width, 100.0);
+    assert_eq!(inner_area(&narrow, &SPACING).unwrap().top, SPACING.padding);
+    assert_eq!(inner_area(&wide, &SPACING).unwrap().top, SPACING.header);
 }

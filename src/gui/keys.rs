@@ -12,9 +12,11 @@ pub enum Command {
     Rescan,
     ChooseFolder,
     Reveal,
+    ChangeTheme,
     StartSearch,
     /// Ends the search, or cancels the scan when there is no search.
     Cancel,
+    CancelScan,
     Type(String),
     DeleteCharacter,
     Paste,
@@ -25,6 +27,11 @@ pub enum Command {
 pub enum MainModifier {
     Held,
     Free,
+}
+
+/// How a shortcut with the main modifier is written on this system.
+pub fn shortcut_label(key: &str) -> String {
+    if cfg!(target_os = "macos") { format!("⌘{key}") } else { format!("Ctrl+{key}") }
 }
 
 /// Where typed letters go.
@@ -53,6 +60,7 @@ fn shortcut(key: &Keystroke) -> Option<Command> {
         "o" => Some(Command::ChooseFolder),
         "r" if key.modifiers.shift => Some(Command::Reveal),
         "r" => Some(Command::Rescan),
+        "t" => Some(Command::ChangeTheme),
         "v" => Some(Command::Paste),
         "up" => Some(Command::Leave),
         "down" => Some(Command::Open),

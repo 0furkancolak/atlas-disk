@@ -39,6 +39,7 @@ fn shortcuts_work_while_searching() {
     assert_eq!(shortcut_for("f"), Some(Command::StartSearch));
     assert_eq!(shortcut_for("r"), Some(Command::Rescan));
     assert_eq!(shortcut_for("o"), Some(Command::ChooseFolder));
+    assert_eq!(shortcut_for("t"), Some(Command::ChangeTheme));
     let mut reveal = key("r", None);
     reveal.modifiers.shift = true;
     assert_eq!(command_for(&reveal, MainModifier::Held, InputMode::Browse), Some(Command::Reveal));

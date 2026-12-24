@@ -1,5 +1,7 @@
 //! The window. It shares the scan, the browser and the treemap layout with the terminal.
 
+mod fonts;
+mod icons;
 mod keys;
 mod map;
 mod model;
@@ -7,6 +9,7 @@ mod reveal;
 mod search;
 mod theme;
 mod view;
+mod widgets;
 
 use std::io;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -75,10 +78,10 @@ fn quit_with_the_window(cx: &mut App) {
 }
 
 fn window_options(cx: &App) -> WindowOptions {
-    let bounds = Bounds::centered(None, size(px(1080.), px(720.)), cx);
+    let bounds = Bounds::centered(None, size(px(1200.), px(760.)), cx);
     WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
-        window_min_size: Some(size(px(320.), px(240.))),
+        window_min_size: Some(size(px(400.), px(320.))),
         titlebar: Some(TitlebarOptions { title: Some(APP_NAME.into()), ..Default::default() }),
         app_id: Some(APP_NAME.to_string()),
         ..Default::default()
