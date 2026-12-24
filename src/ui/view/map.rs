@@ -6,8 +6,10 @@ use ratatui::style::{Color, Style};
 use ratatui::text::Line;
 use ratatui::widgets::Block;
 
+use super::text::{shorten, width};
 use super::{SELECTED, label};
 use crate::format;
+use crate::tree::Node;
 use crate::treemap::{self, Tile};
 use crate::ui::browser::Browser;
 
@@ -34,11 +36,20 @@ pub fn draw(frame: &mut Frame, area: Rect, browser: &Browser) {
         let node = browser.node(entries[position]);
         let style = if position == browser.selected() { SELECTED } else { tile_style(position) };
         frame.render_widget(Block::new().style(style), cells);
-        let texts = [label(node), format::size(node.size)];
-        for (row, text) in cells.rows().zip(texts) {
+        for (row, text) in cells.rows().zip(tile_texts(node, usize::from(cells.width))) {
             frame.render_widget(Line::from(text), row);
         }
     }
+}
+
+/// The name, and the size if it fits: "17." instead of "17.7 MiB" would be misread.
+fn tile_texts(node: &Node, columns: usize) -> Vec<String> {
+    let mut texts = vec![shorten(&label(node), columns)];
+    let size = format::size(node.size);
+    if width(&size) <= columns {
+        texts.push(size);
+    }
+    texts
 }
 
 fn tile_style(position: usize) -> Style {

@@ -10,16 +10,19 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use ratatui::DefaultTerminal;
+use ratatui::crossterm::cursor::Show;
 use ratatui::crossterm::event::{self, Event};
-use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
+use ratatui::crossterm::execute;
+use signal_hook::consts::{SIGHUP, SIGINT, SIGQUIT, SIGTERM};
 use signal_hook::iterator::Signals;
 
-use crate::EXIT_INTERRUPTED;
 use crate::plain;
 use crate::scan::{Scan, ScanReport};
 use browser::Browser;
 use keys::Action;
 
+/// Shells report a program that a signal ended as 128 plus the signal number.
+const SIGNAL_EXIT_BASE: i32 = 128;
 /// How long the program waits for a key before it checks the scan again.
 const TICK: Duration = Duration::from_millis(100);
 
@@ -51,12 +54,14 @@ pub fn run(scan: Scan) -> io::Result<Outcome> {
 /// Restores the terminal and ends the program when it is told to stop or its terminal is closed.
 /// This has its own thread, because reading keys from a closed terminal never returns.
 fn exit_on_signals() -> io::Result<()> {
-    let mut signals = Signals::new([SIGHUP, SIGINT, SIGTERM])?;
+    let mut signals = Signals::new([SIGHUP, SIGINT, SIGQUIT, SIGTERM])?;
     thread::Builder::new().name("signals".to_string()).spawn(move || {
-        if signals.forever().next().is_some() {
+        if let Some(signal) = signals.forever().next() {
             // Fails when the terminal is gone, and then there is nothing to restore.
             let _ = ratatui::try_restore();
-            process::exit(EXIT_INTERRUPTED.into());
+            // Normally the dropped terminal does this, but `exit` drops nothing.
+            let _ = execute!(io::stdout(), Show);
+            process::exit(SIGNAL_EXIT_BASE + signal);
         }
     })?;
     Ok(())

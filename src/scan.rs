@@ -57,7 +57,7 @@ pub struct Scan {
     threads: Vec<JoinHandle<()>>,
 }
 
-/// Starts to scan `root`. Only a root that is not an accessible folder is an error;
+/// Starts to scan `root`. Only a root that is not a readable folder is an error;
 /// everything below it that cannot be read is listed in the report.
 pub fn start(root: &Path, filesystems: Filesystems) -> io::Result<Scan> {
     // The folder the user names is followed even if it is a link, like /tmp on macOS.
@@ -66,6 +66,8 @@ pub fn start(root: &Path, filesystems: Filesystems) -> io::Result<Scan> {
     if !metadata.is_dir() {
         return Err(io::Error::new(io::ErrorKind::NotADirectory, "not a folder"));
     }
+    // Without a readable root there is nothing to show.
+    fs::read_dir(&root)?;
 
     let shared = Arc::new(Shared::new(root, &metadata, filesystems));
     let mut scan = Scan { shared, threads: Vec::new() };

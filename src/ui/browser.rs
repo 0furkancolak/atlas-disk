@@ -1,5 +1,7 @@
 //! Which folder is open and which entry is selected.
 
+use std::io;
+
 use super::keys::Movement;
 use crate::scan::ScanReport;
 use crate::tree::{Node, NodeId, NodeKind, ROOT};
@@ -36,6 +38,12 @@ impl Browser {
 
     pub fn node(&self, id: NodeId) -> &Node {
         self.report.tree.node(id)
+    }
+
+    /// Why the open folder could not be read completely, if that is the case.
+    pub fn read_error(&self) -> Option<&io::Error> {
+        let path = self.report.tree.path(self.folder);
+        self.report.unreadable.iter().find(|folder| folder.path == path).map(|folder| &folder.error)
     }
 
     /// Position of the selection in `entries`. Zero when the folder is empty.

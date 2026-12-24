@@ -31,7 +31,7 @@ Treemap ekranı (terminalde her kutu ayrı renktedir):
 ```text
 /home/kullanici/proje
 112.9 MiB in 5 entries
-video/                      foto/                        60.0 MiB  53.1% video/
+video/                      foto/                        60.0 MiB  53.2% video/
 60.0 MiB                    34.0 MiB                     34.0 MiB  30.1% foto/
                                                          14.0 MiB  12.4% yedek.zip
                                                           4.0 MiB   3.5% kod/
@@ -40,14 +40,16 @@ video/                      foto/                        60.0 MiB  53.1% video/
 
 
 
-
                             yedek.zip          kod/
-                            14.0 MiB           4.0 Mi
+                            14.0 MiB
 
 
-                                               notlar
-up/down select  enter open  backspace back  q quit
+                                               notla…
+video/
+q quit  up/down select  enter open  backspace back
 ```
+
+Sığmayan adlar `…` ile kısaltılır, sığmayan boyutlar kutuya yazılmaz. Seçili girdinin tam adı en alttaki tuş satırının üstünde görünür.
 
 ### Tuşlar
 
@@ -67,7 +69,7 @@ up/down select  enter open  backspace back  q quit
 | `-n N`, `--count N` | Düz modda yazılacak klasör sayısı (varsayılan 20) |
 | `--all-filesystems` | Klasörün altına bağlanmış başka dosya sistemlerini de tarar |
 
-Çıkış kodları: `0` başarılı, `1` klasör taranamadı, `2` hatalı argüman, `130` tarama iptal edildi veya program sinyalle durduruldu.
+Çıkış kodları: `0` başarılı, `1` verilen klasör yok veya okunamıyor, `2` hatalı argüman, `130` tarama treemap ekranında iptal edildi. Program sinyalle durdurulursa kabuk iki modda da 128 + sinyal numarasını gösterir: HUP 129, INT 130, QUIT 131, TERM 143.
 
 ## Nasıl çalışır
 
@@ -75,7 +77,7 @@ up/down select  enter open  backspace back  q quit
 2. **Boyut**: Dosyanın görünen boyutu değil, diskte ayrılan yer (`st_blocks × 512`) sayılır. Klasörlerin kendi kayıtları da toplama girer; sonuç `du -s` ile aynıdır.
 3. **Tekrarlar**: Sabit bağlantılı (hard link) dosya bir kez, yolu alfabetik olarak en küçük olan yerde sayılır; diğerleri `(hard link)` etiketiyle 0 bayt görünür. Aynı klasör iki yerde görünüyorsa (bind mount gibi) bir kez taranır.
 4. **Sınırların dışı**: Sembolik bağlantılar izlenmez; yalnızca komutta verdiğiniz klasörün kendisi bağlantı olabilir. Başka dosya sistemleri atlanır ve sayısı bildirilir.
-5. **Hatalar**: Okunamayan klasörler taramayı durdurmaz. Sayıları ekranda, ilk 10 tanesinin yolu ve nedeni program bitince görünür.
+5. **Hatalar**: Okunamayan alt klasörler taramayı durdurmaz; içlerine girildiğinde nedeni yazılır. Sayıları ekranda, ilk 10 tanesinin yolu ve nedeni program bitince görünür.
 6. **Yerleşim** (`src/treemap.rs`): Squarified treemap algoritması alanı boyutlarla orantılı kutulara böler. Komşu kutular aynı kenar değerini paylaştığı için hücrelere yuvarlanınca üst üste binmez.
 
 Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`.

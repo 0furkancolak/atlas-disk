@@ -1,6 +1,7 @@
 //! Draws the screens.
 
 mod map;
+mod text;
 
 use std::time::Duration;
 
@@ -8,14 +9,21 @@ use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::Line;
-use ratatui::widgets::{List, Paragraph};
+use ratatui::widgets::{List, Paragraph, Wrap};
 
 use super::browser::Browser;
 use crate::format;
 use crate::scan::{Progress, ScanReport};
 use crate::tree::{Node, NodeKind};
 
-const KEY_HELP: &str = "up/down select  enter open  backspace back  q quit";
+const QUIT_HELP: &str = "q quit";
+const KEY_HELP: &str = "up/down select  enter open  backspace back";
+/// Columns that the size and the share take up in the list.
+const NUMBERS_WIDTH: usize = 19;
+/// The list leaves out the numbers when fewer columns than this remain for the name.
+const MIN_NAME_WIDTH: usize = 5;
+/// The full name of the selection may use one line out of this many.
+const LINES_PER_NAME_LINE: usize = 3;
 const SELECTED: Style = Style::new().fg(Color::Black).bg(Color::White);
 /// Narrower terminals show the list below the treemap instead of beside it.
 const SIDE_BY_SIDE_WIDTH: u16 = 70;
@@ -33,15 +41,31 @@ pub fn draw_progress(frame: &mut Frame, progress: &Progress, elapsed: Duration) 
 }
 
 pub fn draw_browser(frame: &mut Frame, browser: &Browser) {
-    let rows = [Constraint::Length(1), Constraint::Length(1), Constraint::Min(0), Constraint::Length(1)];
-    let [path, summary, body, footer] = Layout::vertical(rows).areas(frame.area());
+    let selected_name = selected_name_lines(browser, frame.area());
+    let rows = [
+        Constraint::Length(1),
+        Constraint::Length(1),
+        Constraint::Min(0),
+        Constraint::Length(selected_name.len() as u16),
+        Constraint::Length(1),
+    ];
+    let [path, summary, body, name, footer] = Layout::vertical(rows).areas(frame.area());
 
     draw_path(frame, path, browser);
     frame.render_widget(Line::from(summary_text(browser)), summary);
     let [map, list] = split_body(body);
     map::draw(frame, map, browser);
     draw_list(frame, list, browser);
+    frame.render_widget(Paragraph::new(selected_name), name);
     frame.render_widget(footer_line(browser.report()), footer);
+}
+
+/// The full name of the selection, because the list may have to cut it.
+fn selected_name_lines(browser: &Browser, screen: Rect) -> Vec<Line<'static>> {
+    let name = browser.entries().get(browser.selected()).map(|&entry| label(browser.node(entry)));
+    let max_lines = (usize::from(screen.height) / LINES_PER_NAME_LINE).max(1);
+    let lines = text::wrap_at_most(&name.unwrap_or_default(), usize::from(screen.width), max_lines);
+    lines.into_iter().map(Line::from).collect()
 }
 
 fn split_body(body: Rect) -> [Rect; 2] {
@@ -65,11 +89,13 @@ fn summary_text(browser: &Browser) -> String {
     let size = format::size(browser.node(browser.folder()).size);
     let count = browser.entries().len();
     let entries = if count == 1 { "1 entry".to_string() } else { format!("{count} entries") };
-    format!("{size} in {entries}")
+    let incomplete = if browser.read_error().is_some() { ", not fully read" } else { "" };
+    format!("{size} in {entries}{incomplete}")
 }
 
 fn footer_line(report: &ScanReport) -> Line<'static> {
-    let mut parts = Vec::new();
+    // Warnings can push the rest of the help off a narrow screen, but not the way out.
+    let mut parts = vec![QUIT_HELP.bold(), "  ".into()];
     if !report.unreadable.is_empty() {
         parts.push(format!("{} unreadable  ", format::count(report.unreadable.len(), "folder")).yellow());
     }
@@ -83,7 +109,11 @@ fn footer_line(report: &ScanReport) -> Line<'static> {
 fn draw_list(frame: &mut Frame, area: Rect, browser: &Browser) {
     let entries = browser.entries();
     if entries.is_empty() {
-        frame.render_widget(Line::from("(empty folder)").dim(), area);
+        let message = match browser.read_error() {
+            Some(error) => format!("(could not be read: {error})"),
+            None => "(empty folder)".to_string(),
+        };
+        frame.render_widget(Paragraph::new(message).wrap(Wrap { trim: true }), area);
         return;
     }
     let height = usize::from(area.height);
@@ -91,7 +121,7 @@ fn draw_list(frame: &mut Frame, area: Rect, browser: &Browser) {
     let folder_size = browser.node(browser.folder()).size;
     // Only visible rows are built, because a folder can hold millions of entries.
     let rows = entries.iter().enumerate().skip(first).take(height).map(|(position, &entry)| {
-        let line = Line::from(row_text(browser.node(entry), folder_size));
+        let line = Line::from(row_text(browser.node(entry), folder_size, usize::from(area.width)));
         if position == browser.selected() { line.style(SELECTED) } else { line }
     });
     frame.render_widget(List::new(rows), area);
@@ -102,9 +132,13 @@ fn first_visible(selected: usize, count: usize, height: usize) -> usize {
     selected.saturating_sub(height / 2).min(count.saturating_sub(height))
 }
 
-fn row_text(node: &Node, folder_size: u64) -> String {
+fn row_text(node: &Node, folder_size: u64, columns: usize) -> String {
+    let name = label(node);
+    if columns < NUMBERS_WIDTH + MIN_NAME_WIDTH {
+        return text::shorten(&name, columns);
+    }
     let (size, share) = (format::size(node.size), format::percent(node.size, folder_size));
-    format!("{size:>11} {share:>6} {}", label(node))
+    format!("{size:>11} {share:>6} {}", text::shorten(&name, columns - NUMBERS_WIDTH))
 }
 
 fn label(node: &Node) -> String {

@@ -12,6 +12,10 @@ const ENTER: &str = "\r";
 const BACKSPACE: &str = "\x7f";
 const CONTROL_C: &str = "\x03";
 const CLEAR_SCREEN: &str = "\x1b[2J";
+const HIDE_CURSOR: &str = "\x1b[?25l";
+const SHOW_CURSOR: &str = "\x1b[?25h";
+/// Shells report a program that a signal ended as 128 plus the signal number.
+const SIGNAL_EXIT_BASE: i32 = 128;
 const LEAVE_FULL_SCREEN: &str = "\x1b[?1049l";
 
 /// The names share no letters: the program only sends screen cells that changed,
@@ -54,16 +58,17 @@ fn control_c_quits_and_restores_the_terminal() {
 }
 
 #[test]
-fn a_termination_signal_restores_the_terminal() {
-    for signal in [Signal::TERM, Signal::INT, Signal::HUP] {
+fn a_termination_signal_restores_the_terminal_and_the_cursor() {
+    for signal in [Signal::TERM, Signal::INT, Signal::HUP, Signal::QUIT] {
         let root = sample_folder();
         let mut session = Session::start(root.path());
         session.wait_for("zzzzz");
         session.signal(signal);
 
         let (code, output) = session.finish();
-        assert_eq!(code, Some(130));
-        assert!(output.contains(LEAVE_FULL_SCREEN));
+        assert_eq!(code, Some(SIGNAL_EXIT_BASE + signal.as_raw()), "{signal:?}");
+        assert!(output.contains(LEAVE_FULL_SCREEN), "{signal:?}");
+        assert!(output.rfind(SHOW_CURSOR) > output.rfind(HIDE_CURSOR), "{signal:?} left the cursor hidden");
     }
 }
 

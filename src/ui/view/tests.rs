@@ -52,7 +52,7 @@ fn shows_treemap_list_and_omissions() {
     for text in expected {
         assert!(screen.contains(text), "missing {text:?} in\n{screen}");
     }
-    assert_eq!(screen.matches("videos/").count(), 2, "once in the map and once in the list");
+    assert_eq!(screen.matches("videos/").count(), 3, "in the map, in the list and as the selection");
 }
 
 #[test]
@@ -126,5 +126,72 @@ fn cell_counts_are_proportional_within_rounding() {
         let exact = *size as f64 / total as f64 * f64::from(area.area());
         let allowed = f64::from(tile.width) + f64::from(tile.height) + 1.0;
         assert!((f64::from(tile.area()) - exact).abs() <= allowed, "{size}: {tile:?}, exact {exact}");
+    }
+}
+
+/// One folder that holds a single file.
+fn browser_with_file(name: &str, size: u64) -> Browser {
+    let mut tree = Tree::new("/data".into(), 0);
+    tree.add(ROOT, name.into(), NodeKind::File, size);
+    tree.add_up_sizes();
+    Browser::new(ScanReport { tree, ..ScanReport::default() })
+}
+
+#[test]
+fn an_unreadable_folder_is_not_called_empty() {
+    let mut tree = Tree::new("/data".into(), 0);
+    tree.add(ROOT, "locked".into(), NodeKind::Folder, 0);
+    let error = io::ErrorKind::PermissionDenied.into();
+    let unreadable = vec![UnreadableFolder { path: PathBuf::from("/data/locked"), error }];
+    let mut browser = Browser::new(ScanReport { tree, unreadable, ..ScanReport::default() });
+    browser.open_selected();
+
+    // Wide enough to keep the message on one line.
+    let screen = rendered(140, 24, |frame| draw_browser(frame, &browser));
+    assert!(!screen.contains("empty folder"), "{screen}");
+    assert!(screen.contains("could not be read"), "{screen}");
+    assert!(screen.contains("permission denied"), "{screen}");
+}
+
+#[test]
+fn small_tiles_never_show_a_part_of_a_size() {
+    let browser = browser_with_file("holiday.mov", 17 * MIB + 700 * 1024);
+    for width in 1..=12 {
+        let screen = rendered(width, 4, |frame| map::draw(frame, frame.area(), &browser));
+        let shows_digits = screen.contains(|c: char| c.is_ascii_digit());
+        assert_eq!(shows_digits, screen.contains("17.7 MiB"), "width {width}:\n{screen}");
+        assert_eq!(screen.contains("holiday.mov"), !screen.contains('…'), "width {width}:\n{screen}");
+    }
+}
+
+#[test]
+fn narrow_lists_never_show_a_part_of_a_number() {
+    let browser = browser_with_file("holiday.mov", 17 * MIB + 700 * 1024);
+    for width in 1..=40 {
+        let screen = rendered(width, 1, |frame| draw_list(frame, frame.area(), &browser));
+        let shows_digits = screen.contains(|c: char| c.is_ascii_digit());
+        assert_eq!(shows_digits, screen.contains("17.7 MiB 100.0% "), "width {width}:\n{screen}");
+    }
+}
+
+#[test]
+fn long_names_are_marked_in_the_list_and_shown_in_full_when_selected() {
+    for length in [40, 78, 90, 250] {
+        let name: String = ('a'..='z').cycle().take(length).collect();
+        let browser = browser_with_file(&name, MIB);
+        let screen = rendered(80, 24, |frame| draw_browser(frame, &browser));
+        let row = screen.lines().find(|line| line.contains("100.0%")).unwrap();
+        assert!(row.contains('…'), "{row}");
+        let text: String = screen.lines().map(|line| line.trim_matches(['"', ' '])).collect();
+        assert!(text.contains(&name), "{name} is missing in\n{screen}");
+    }
+}
+
+#[test]
+fn the_quit_key_stays_visible_beside_warnings() {
+    let browser = sample_browser();
+    let screen = rendered(60, 20, |frame| draw_browser(frame, &browser));
+    for text in ["q quit", "1 folder unreadable", "2 mount points skipped"] {
+        assert!(screen.contains(text), "missing {text:?} in\n{screen}");
     }
 }

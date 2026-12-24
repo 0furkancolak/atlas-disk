@@ -1,11 +1,13 @@
 //! Runs the real program without a terminal, where it prints plain text.
 
 use std::fs::{self, Permissions};
+use std::io::Read;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
-use std::os::unix::process::CommandExt;
+use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
+use rustix::process::{Pid, Signal, kill_process};
 use tempfile::TempDir;
 
 /// The user "nobody" on Linux. Any user without special rights would do.
@@ -18,6 +20,17 @@ fn atlas_disk() -> Command {
 fn run(command: &mut Command) -> (Option<i32>, String, String) {
     let Output { status, stdout, stderr } = command.output().unwrap();
     (status.code(), String::from_utf8(stdout).unwrap(), String::from_utf8(stderr).unwrap())
+}
+
+/// Scans a folder without the right of root to read everything.
+fn unprivileged(folder: &Path) -> Command {
+    let mut command = atlas_disk();
+    command.arg(folder);
+    let runs_as_root = fs::metadata(folder).unwrap().uid() == 0;
+    if runs_as_root {
+        command.uid(UNPRIVILEGED_USER);
+    }
+    command
 }
 
 fn write_file(path: impl AsRef<Path>, size: usize) {
@@ -69,19 +82,43 @@ fn unreadable_folders_are_reported_and_the_rest_is_shown() {
     fs::create_dir(&locked).unwrap();
     fs::set_permissions(&locked, Permissions::from_mode(0o000)).unwrap();
 
-    let mut command = atlas_disk();
-    command.arg(root.path());
-    let runs_as_root = fs::metadata(root.path()).unwrap().uid() == 0;
-    if runs_as_root {
-        // Root could read the locked folder.
-        command.uid(UNPRIVILEGED_USER);
-    }
-    let (code, stdout, stderr) = run(&mut command);
+    let (code, stdout, stderr) = run(&mut unprivileged(root.path()));
+    // Otherwise the folder could not be removed after the test.
+    fs::set_permissions(&locked, Permissions::from_mode(0o755)).unwrap();
 
     assert_eq!(code, Some(0));
     assert!(stdout.contains("large/nested"), "{stdout}");
     assert!(stderr.starts_with("Could not fully read 1 folder:\n"), "{stderr}");
     assert!(stderr.contains("locked: Permission denied"), "{stderr}");
+}
+
+#[test]
+fn a_root_that_cannot_be_read_is_an_error() {
+    let root = TempDir::new().unwrap();
+    fs::set_permissions(root.path(), Permissions::from_mode(0o000)).unwrap();
+    let (code, stdout, stderr) = run(&mut unprivileged(root.path()));
+    fs::set_permissions(root.path(), Permissions::from_mode(0o755)).unwrap();
+
+    assert_eq!((code, stdout.as_str()), (Some(1), ""));
+    assert!(stderr.contains("Permission denied"), "{stderr}");
+}
+
+#[test]
+fn a_signal_ends_the_program_while_it_prints() {
+    let root = TempDir::new().unwrap();
+    // More output than a pipe can hold, so that the program waits for its reader.
+    for number in 0..2000 {
+        fs::create_dir(root.path().join(format!("{number:0100}"))).unwrap();
+    }
+    for signal in [Signal::TERM, Signal::HUP] {
+        let mut child =
+            atlas_disk().args(["-n", "2000"]).arg(root.path()).stdout(Stdio::piped()).spawn().unwrap();
+        let mut first_byte = [0];
+        child.stdout.as_mut().unwrap().read_exact(&mut first_byte).unwrap();
+        kill_process(Pid::from_child(&child), signal).unwrap();
+        // A shell reports this as 128 plus the signal number, the exit code of the treemap.
+        assert_eq!(child.wait().unwrap().signal(), Some(signal.as_raw()));
+    }
 }
 
 #[test]
