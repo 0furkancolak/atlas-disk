@@ -9,9 +9,9 @@ pub const DEFAULT_FOLDER_COUNT: usize = 20;
 const MAX_FOLDER_COUNT: usize = 100_000;
 
 pub const HELP: &str = "\
-disk-map: shows what takes up disk space. It only reads, it never deletes.
+atlas-disk: shows what takes up disk space. It only reads, it never deletes.
 
-Usage: disk-map [OPTIONS] [PATH]
+Usage: atlas-disk [OPTIONS] [PATH]
 
 Arguments:
   [PATH]                 Folder to scan (default: current folder)

@@ -18,6 +18,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "atlas-disk"
+version = "0.1.0"
+dependencies = [
+ "ratatui",
+ "rustix",
+ "signal-hook",
+ "tempfile",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -160,16 +170,6 @@ dependencies = [
  "quote",
  "rustc_version",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "disk-map"
-version = "0.1.0"
-dependencies = [
- "ratatui",
- "rustix",
- "signal-hook",
- "tempfile",
 ]
 
 [[package]]

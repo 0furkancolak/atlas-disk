@@ -1,5 +1,5 @@
 [package]
-name = "disk-map"
+name = "atlas-disk"
 version = "0.1.0"
 edition = "2024"
 description = "Shows what takes up disk space as a treemap in the terminal"

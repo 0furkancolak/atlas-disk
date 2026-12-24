@@ -1,4 +1,4 @@
-# disk-map
+# atlas-disk
 
 Diskte yer kaplayanları görsel gösterir (küçük GrandPerspective). Bir klasörü paralel tarar, sonucu terminalde treemap ve sıralı liste olarak gösterir. Klasörlerin içine girip çıkarak yerin nereye gittiğini bulabilirsiniz.
 
@@ -7,9 +7,9 @@ Program yalnızca okur; hiçbir dosyayı silmez veya değiştirmez.
 ## Çalıştırma
 
 ```sh
-cargo install --path .      # disk-map komutunu kurar
-disk-map ~/Projects         # treemap ekranını açar
-disk-map --plain -n 5 ~     # en büyük 5 klasörü yazar
+cargo install --path .        # atlas-disk komutunu kurar
+atlas-disk ~/Projects         # treemap ekranını açar
+atlas-disk --plain -n 5 ~     # en büyük 5 klasörü yazar
 ```
 
 Kurmadan `cargo run --release -- ~/Projects` ile de deneyebilirsiniz.

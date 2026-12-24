@@ -22,12 +22,12 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Ok(Command::Version) => {
-            println!("disk-map {}", env!("CARGO_PKG_VERSION"));
+            println!("atlas-disk {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
         Ok(Command::Scan(request)) => run(&request),
         Err(message) => {
-            eprintln!("disk-map: {message}\nTry 'disk-map --help'.");
+            eprintln!("atlas-disk: {message}\nTry 'atlas-disk --help'.");
             ExitCode::from(EXIT_USAGE)
         }
     }
@@ -37,10 +37,10 @@ fn run(request: &ScanRequest) -> ExitCode {
     match scan_and_show(request) {
         Ok(Outcome::Finished) => ExitCode::SUCCESS,
         Ok(Outcome::Interrupted) => ExitCode::from(EXIT_INTERRUPTED),
-        // The reader left early, as in `disk-map --plain | head`.
+        // The reader left early, as in `atlas-disk --plain | head`.
         Err(error) if error.kind() == ErrorKind::BrokenPipe => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("disk-map: {}: {error}", format::clean_name(request.root.as_os_str()));
+            eprintln!("atlas-disk: {}: {error}", format::clean_name(request.root.as_os_str()));
             ExitCode::FAILURE
         }
     }

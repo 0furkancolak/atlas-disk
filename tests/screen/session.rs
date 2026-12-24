@@ -33,7 +33,7 @@ impl Session {
         let terminal = File::from(controller);
         set_size(&program_side, 100, 30);
 
-        let child = Command::new(env!("CARGO_BIN_EXE_disk-map"))
+        let child = Command::new(env!("CARGO_BIN_EXE_atlas-disk"))
             .arg(folder)
             .env("TERM", "xterm-256color")
             .stdin(program_side.try_clone().unwrap())
