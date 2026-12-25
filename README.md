@@ -1,15 +1,34 @@
+<p align="center"><img src="assets/logo/logo.svg" width="128" alt="atlas-disk logosu"></p>
+
 # atlas-disk
+
+[English](README.en.md)
 
 Diskte yer kaplayanları görsel gösterir (küçük GrandPerspective). Bir klasörü paralel tarar, sonucu terminalde treemap ve sıralı liste olarak gösterir. Klasörlerin içine girip çıkarak yerin nereye gittiğini bulabilirsiniz.
 
-Program taradığı hiçbir dosyayı silmez veya değiştirmez. Yalnızca siz isterseniz, adını sizin verdiğiniz yeni bir dosyaya tarama veya tablo yazar; var olan dosyanın üzerine yazmaz.
+Program taradığı hiçbir dosyayı silmez veya değiştirmez. Yalnızca siz isterseniz, adını sizin verdiğiniz yeni bir dosyaya tarama veya tablo yazar; var olan dosyanın üzerine yazmaz. Ağa bağlanmaz.
 
 ![atlas-disk penceresi, açık renkler: ortada halka görünümü, solda klasörün içindekiler, sağda seçili öğe](docs/ekran.png)
+
+## Kurulum
+
+**Hazır paket.** Sürüm yayımlandığında macOS (Apple Silicon) ve Linux (x86_64) paketleri [Releases](https://github.com/0furkancolak/atlas-disk/releases) sayfasında olur.
+
+- macOS: `atlas-disk.app` dosyasını Uygulamalar klasörüne taşıyıp çift tıklayabilirsiniz. Program hangi klasörün taranacağını sorar. Paket Apple imzası taşımıyorsa macOS ilk açılışı engeller; Sistem Ayarları → Gizlilik ve Güvenlik altındaki "Yine de Aç" düğmesiyle izin verebilirsiniz. Paketteki `atlas-disk` dosyası aynı programın komut satırı içindir.
+- Linux: `atlas-disk` dosyasını `~/.local/bin` klasörüne, `share` klasörünün içindekileri `~/.local/share` klasörüne kopyalayabilirsiniz. Program böylece uygulama menüsünde de görünür. Çalışması için `libfontconfig1`, `libxkbcommon-x11-0` ve bir Vulkan sürücüsü (örneğin `mesa-vulkan-drivers`) gerekir.
+
+**Kaynaktan.** Güncel kararlı Rust gerekir (1.101 ile denendi):
+
+```sh
+cargo install --path .                  # yalnızca terminal
+cargo install --path . --features gui   # pencereyle birlikte
+```
+
+Pencere varsayılan derlemede yoktur, çünkü yüzlerce bağımlılık ekler. Linux'ta pencereyi derlemek için `libfontconfig-dev`, `libxkbcommon-x11-dev` ve `libwayland-dev` paketleri de gerekir.
 
 ## Çalıştırma
 
 ```sh
-cargo install --path .        # atlas-disk komutunu kurar
 atlas-disk ~/Projects         # treemap ekranını açar
 atlas-disk --plain -n 5 ~     # en büyük 5 klasörü yazar
 atlas-disk --json ~           # sonucu JSON olarak yazar
@@ -88,6 +107,7 @@ Sığmayan adlar `…` ile kısaltılır, sığmayan boyutlar kutuya yazılmaz. 
 | `-n N`, `--count N`, `--count=N` | Düz modda ve JSON çıktısında yazılacak satır sayısı (varsayılan 20). `--csv` bundan etkilenmez. |
 | `--json` | Sonucu JSON olarak yazar |
 | `--gui` | Pencereyi açar (`gui` özelliğiyle derlendiyse) |
+| `--choose-folder` | Pencereyi açar, taranacak klasörü orada seçtirir |
 | `--all-filesystems` | Klasörün altına bağlanmış başka dosya sistemlerini de tarar |
 
 Süzgeç; treemap, pencere ve bütün çıktılar için geçerlidir. `--save` ise her zaman taramanın tamamını kaydeder.
@@ -96,14 +116,10 @@ Süzgeç; treemap, pencere ve bütün çıktılar için geçerlidir. `--save` is
 
 ## Pencere
 
-Pencere isteğe bağlıdır ve varsayılan derlemede yoktur, çünkü yüzlerce bağımlılık ekler. Kurmak için güncel kararlı Rust gerekir (1.101 ile denendi):
-
 ```sh
-cargo install --path . --features gui
-atlas-disk --gui ~/Projects
+atlas-disk --gui ~/Projects   # klasörü tarayıp gösterir
+atlas-disk --choose-folder    # klasörü pencerede seçtirir
 ```
-
-Linux'ta derlemeden önce `libfontconfig-dev`, `libxkbcommon-x11-dev` ve `libwayland-dev` paketleri, çalıştırmak için bir Vulkan sürücüsü (örneğin `mesa-vulkan-drivers`) gerekir.
 
 Çizim pencereyi baştan başa kaplar, paneller üstünde yüzer.
 
@@ -155,11 +171,13 @@ Simgeler [Lucide](https://lucide.dev) kümesindendir (ISC lisansı, `assets/icon
 9. **Aynı içerikli dosyalar** (`src/duplicates.rs`): Yalnızca istenince çalışır. 1 MiB ve üstü dosyalardan boyutu aynı olanların önce ilk 16 KiB'ı, sonra tamamı okunup 128 bitlik özetleri karşılaştırılır.
 10. **Kayıt** (`src/snapshot.rs`): Tarama, dosya içerikleri olmadan yol, boyut ve tarihleriyle ikili bir dosyaya yazılır. Açılırken her alan denetlenir; bozuk dosya hata verir.
 
+`packaging/package.sh`, paketi `dist/` altında oluşturur.
+
 Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`. Pencere için son ikisine `--features gui` eklenir.
 
 ## Sınırlar
 
-- **macOS'ta denenmedi.** Program Linux'ta geliştirildi ve çalıştırıldı. macOS (Apple Silicon) için yalnızca kodun derleyici denetiminden (`cargo clippy --target aarch64-apple-darwin`) geçtiği görüldü. Pencere için bu denetimde GPUI'nin Mac'te üretilen gölgelendirici dosyası boş konuldu. Platforma özgü tek kod Finder'ı açan `src/gui/reveal.rs`; aşağıdaki macOS maddeleri de sistemin bilinen davranışına dayanır.
+- **macOS'ta denenmedi.** `atlas-disk.app` ile çift tıklayarak açılış da yalnızca aynı klasör yapısıyla Linux'ta denendi. Program Linux'ta geliştirildi ve çalıştırıldı. macOS (Apple Silicon) için yalnızca kodun derleyici denetiminden (`cargo clippy --target aarch64-apple-darwin`) geçtiği görüldü. Pencere için bu denetimde GPUI'nin Mac'te üretilen gölgelendirici dosyası boş konuldu. Platforma özgü tek kod Finder'ı açan `src/gui/reveal.rs`; aşağıdaki macOS maddeleri de sistemin bilinen davranışına dayanır.
 - macOS'ta `~/Library` gibi korumalı klasörler, terminale "Tam Disk Erişimi" izni verilmediyse okunamayanlar arasında görünebilir.
 - macOS'ta `/` taranırsa `/Users` ayrı bir birimde olduğu için atlanabilir. Bunun yerine doğrudan `~` veya `/System/Volumes/Data` taranabilir.
 - iCloud'da duran, bu bilgisayara indirilmemiş klasörlerin listelenmesi, macOS'un bu listeleri indirmesine yol açabilir.
@@ -170,6 +188,7 @@ Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targe
 - Sistemin yol uzunluğu sınırını (Linux'ta 4096, macOS'ta 1024 bayt) aşan klasörler okunamayan olarak sayılır.
 - Pencere boyutunun değiştiği anda basılan bir tuş, kullanılan `crossterm` kütüphanesinin davranışı nedeniyle bir sonraki tuşa kadar işlenmeyebilir.
 - Pencere Linux'ta sanal ekranda (Xvfb, yazılımla çizim) denendi. Wayland'de ve gerçek ekran kartıyla denenmedi. Açık ve koyu renkler düğmeyle seçilerek görüldü; sistem temasının değişmesi denenmedi. Elle seçilen renk kaydedilmez, pencere yeniden açılınca sistemin teması geçerlidir.
+- Pencere açıkken ekran kartı sürücüsü kendi önbelleğini yazabilir (Linux'ta `~/.cache/mesa_shader_cache`). Program bunu denetlemez; terminal kullanımında hiçbir şey yazılmaz.
 - Klasör ve dosya seçme pencereleri Linux'ta masaüstü portalı ister. Deneme ortamında portal olmadığı için kaydetme, açma, karşılaştırma ve CSV sahte bir portalla denendi, gerçek seçme penceresi görülmedi. Dosya yöneticisini açma sahte bir `xdg-open` ile denendi.
 - Arama kutusu basittir: imleç hep sondadır, metin seçilemez ve Çince gibi dillerin giriş yöntemleri desteklenmez. En büyük 1000 eşleşme listelenir.
 - Pencerede haritada 24 pikselkareden, halkada tam turun yaklaşık binde birinden küçük kalan girdiler çizilmez, yerleri boş kalır. Halka en çok 5 düzey gösterir; daha derine tıklayarak inilebilir.
@@ -180,3 +199,7 @@ Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targe
 - Kayıt dosyası şifresizdir ve bütün dosya adlarını içerir. Yaş, son değişiklik zamanından (mtime) hesaplanır ve tarihler UTC'dir.
 - Terminalde program fareyi kullandığı için metin seçmek çoğu terminalde `Shift` (macOS Terminal'de `Fn`, iTerm2'de `Option`) basılı tutularak yapılır. Boyutlar 1024 tabanlıdır (KiB, MiB); Finder 1000 tabanlı gösterdiği için sayılar farklı görünür.
 - Yanıt vermeyen bir ağ diskinde düz mod bekler; `Ctrl-C` ile durdurabilirsiniz.
+
+## Lisans
+
+[MIT](LICENSE). Kullanılan kütüphanelerin ve simgelerin lisansları [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) dosyasındadır. Güvenlik sorunları için [SECURITY.md](SECURITY.md), değişiklikler için [CHANGELOG.md](CHANGELOG.md) dosyasına bakabilirsiniz.

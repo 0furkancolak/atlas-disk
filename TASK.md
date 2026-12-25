@@ -23,6 +23,7 @@ Diskte yer kaplayanları görsel gösterir (küçük GrandPerspective).
 - List folders that programs can create again, such as `node_modules`, `target` and caches. This is only a hint.
 - `--csv` prints every entry as a table.
 - Search and mouse use in the terminal.
+- Ready to publish: licence, logo, packages for macOS and Linux, an English README and a changelog. The app from the macOS package lets the user choose a folder instead of scanning the disk at once.
 - Files are written only on request, only to the path that the user names, and never over an existing file.
 
 ## Done
