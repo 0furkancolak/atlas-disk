@@ -46,3 +46,19 @@ fn only_a_filter_with_a_condition_is_active() {
     assert!(!Filter::default().is_active());
     assert!(Filter { min_size: 1, ..Filter::default() }.is_active());
 }
+
+#[test]
+fn the_times_of_all_kept_entries_stay() {
+    let mut tree = Tree::new("/".into(), 0);
+    tree.set_modified(ROOT, 11);
+    let folder = tree.add(ROOT, "folder".into(), NodeKind::Folder, 0);
+    tree.set_modified(folder, 22);
+    let file = tree.add(folder, "file".into(), NodeKind::File, 5);
+    tree.set_modified(file, 33);
+    let report = ScanReport { tree, ..ScanReport::default() };
+    for (min_size, expected) in [(1, vec![11, 22, 33]), (9, vec![11])] {
+        let filtered = Filter { min_size, ..Filter::default() }.apply(&report, 0);
+        let times: Vec<i64> = filtered.tree.nodes().map(|(_, node)| node.modified).collect();
+        assert_eq!(times, expected);
+    }
+}

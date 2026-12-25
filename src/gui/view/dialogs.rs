@@ -1,6 +1,5 @@
 //! Actions that ask for a file or folder first, or that use another program.
 
-use std::fs::File;
 use std::io::{self, BufWriter};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -10,7 +9,9 @@ use gpui::{Context, PathPromptOptions};
 use super::AtlasView;
 use crate::csv;
 use crate::date;
+use crate::format;
 use crate::gui::reveal;
+use crate::new_file;
 use crate::snapshot;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,7 +50,7 @@ impl AtlasView {
         then: impl FnOnce(&mut Self, snapshot::Snapshot, &mut Context<Self>) + 'static,
     ) {
         let opened = cx.background_executor().spawn(async move {
-            snapshot::open(&path).map_err(|error| format!("Could not open {}: {error}", path.display()))
+            snapshot::open(&path).map_err(|error| format!("Could not open {}: {error}", short_name(&path)))
         });
         cx.spawn(async move |view, cx| {
             let opened = opened.await;
@@ -106,7 +107,7 @@ impl AtlasView {
         let report = Arc::clone(browser.report());
         let name = format!("scan-{}.csv", date::day(date::now()));
         let write = move |path: &Path| {
-            let mut file = BufWriter::new(File::create_new(path)?);
+            let mut file = BufWriter::new(new_file::create(path)?);
             csv::write_report(&report, &mut file)
         };
         self.ask_for_new_file(name, write, cx);
@@ -128,10 +129,9 @@ impl AtlasView {
                 Ok(Some(path)) => {
                     let written = cx.background_executor().spawn(async move {
                         let result = write(&path);
-                        let path = path.display();
                         result
-                            .map(|()| format!("Saved to {path}"))
-                            .map_err(|error| format!("Could not write {path}: {error}"))
+                            .map(|()| format!("Saved to {}", path.display()))
+                            .map_err(|error| format!("Could not write {}: {error}", short_name(&path)))
                     });
                     written.await
                 }
@@ -163,4 +163,9 @@ impl AtlasView {
         })
         .detach();
     }
+}
+
+/// A complete path would leave no room for the reason of a problem.
+fn short_name(path: &Path) -> String {
+    format::clean_name(path.file_name().unwrap_or(path.as_os_str()))
 }

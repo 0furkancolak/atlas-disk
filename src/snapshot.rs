@@ -9,6 +9,7 @@ use std::io::{self, ErrorKind, Read, Write};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
 
+use crate::new_file;
 use crate::scan::{Filesystems, ScanReport, Target, UnreadableFolder};
 use crate::tree::{NodeId, NodeKind, ROOT, Tree};
 
@@ -29,7 +30,7 @@ pub struct Snapshot {
 pub fn save(path: &Path, target: &Target, report: &ScanReport, saved_at: i64) -> io::Result<()> {
     // Prepared in memory, so that a failure is unlikely to leave half a file.
     let contents = encode(target, report, saved_at);
-    let mut file = File::create_new(path)?;
+    let mut file = new_file::create(path)?;
     file.write_all(&contents)?;
     file.sync_all()
 }

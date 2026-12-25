@@ -53,6 +53,7 @@ impl Filter {
             skipped_mounts: report.skipped_mounts,
             ..ScanReport::default()
         };
+        filtered.tree.set_modified(ROOT, tree.node(ROOT).modified);
         copy_kept(tree, &is_kept, &mut filtered);
         filtered.tree.add_up_sizes();
         filtered

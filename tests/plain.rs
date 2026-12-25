@@ -214,7 +214,7 @@ fn a_saved_scan_can_be_opened_and_compared() {
 
     let (code, _, stderr) = run(atlas_disk().arg("--save").arg(&file).arg(root.path()));
     assert_eq!(code, Some(1));
-    assert!(stderr.contains("File exists"), "{stderr}");
+    assert!(stderr.contains("already exists, choose another name"), "{stderr}");
 }
 
 #[test]
@@ -226,6 +226,7 @@ fn a_filter_limits_every_output() {
     assert!(types.contains("Video") && types.lines().count() == 1, "{types}");
     let csv = filtered(&["--csv", "--min-size", "1M"]);
     assert_eq!(csv.lines().filter(|line| line.contains(",file,")).count(), 1, "{csv}");
+    assert!(!csv.contains("1970-01-01"), "{csv}");
 }
 
 #[test]

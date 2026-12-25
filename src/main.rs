@@ -11,6 +11,7 @@ mod format;
 mod gui;
 mod insight;
 mod json;
+mod new_file;
 mod plain;
 mod scan;
 mod search;
