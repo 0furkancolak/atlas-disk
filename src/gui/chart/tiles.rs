@@ -8,8 +8,9 @@ use super::Painter;
 use super::label::{LINE_HEIGHT, Label, paint_line};
 use super::zoom::{TileCamera, stretch};
 use crate::format;
-use crate::gui::palette::{on_water, text_on};
-use crate::tree::{Node, NodeId, NodeKind};
+use crate::gui::palette::text_on;
+use crate::gui::widgets::SMALL_SIZE;
+use crate::tree::NodeId;
 use crate::treemap::Tile;
 use crate::treemap::nested::{NestedTile, Spacing};
 
@@ -25,19 +26,18 @@ const TEXT_INSET: Pixels = px(8.);
 const LABEL_TOP: Pixels = px(5.);
 /// Free space around each tile, so that neighbours are apart twice as far.
 const TILE_MARGIN: Pixels = px(1.);
-const MAX_RADIUS: Pixels = px(6.);
 
 impl Painter<'_> {
     pub fn paint_tiles(&self, tiles: &[NestedTile], window: &mut Window, cx: &mut App) {
         for nested in tiles {
             let bounds = self.bounds_of(&nested.tile);
             let color = self.tile_color(nested);
-            window.paint_quad(fill(bounds, color).corner_radii(radius(&bounds)));
-            self.paint_tile_labels(self.report.tree.node(nested.node), bounds, text_on(color), window, cx);
+            self.paint_tile(nested, bounds, 1., window);
+            self.paint_tile_labels(nested, bounds, text_on(color), window, cx);
         }
         // On top of everything, because inner tiles would cover the frame of their folder.
-        self.paint_tile_frame(tiles, self.style.selected, self.style.theme.text, window);
-        self.paint_tile_frame(tiles, self.style.hovered, self.style.theme.accent, window);
+        self.paint_tile_frame(tiles, self.style.selected, self.style.theme.accent, window);
+        self.paint_tile_frame(tiles, self.style.hovered, self.style.theme.text, window);
     }
 
     pub fn paint_tile_zoom(
@@ -54,7 +54,7 @@ impl Painter<'_> {
         window.with_content_mask(Some(ContentMask { bounds: self.area }), |window| {
             for nested in outer {
                 let bounds = self.bounds_of(&camera.project(&nested.tile));
-                window.paint_quad(fill(bounds, self.tile_color(nested)).corner_radii(radius(&bounds)));
+                self.paint_tile(nested, bounds, 1., window);
             }
             // The inner folder is laid out for the whole area, so it fades in over the old tiles.
             let place = camera.project(focus);
@@ -62,20 +62,28 @@ impl Painter<'_> {
                 let bounds = self.bounds_of(&stretch(&nested.tile, &whole, &place));
                 let opacity = progress as f32;
                 let color = self.tile_color(nested);
-                window.paint_quad(fill(bounds, color.opacity(opacity)).corner_radii(radius(&bounds)));
+                self.paint_tile(nested, bounds, opacity, window);
                 let text = text_on(color).opacity(opacity);
-                self.paint_tile_labels(self.report.tree.node(nested.node), bounds, text, window, cx);
+                self.paint_tile_labels(nested, bounds, text, window, cx);
             }
         });
     }
 
+    /// A folder is a plain frame around its contents, so that the files stand out.
+    fn paint_tile(&self, nested: &NestedTile, bounds: Bounds<Pixels>, opacity: f32, window: &mut Window) {
+        window.paint_quad(fill(bounds, self.tile_color(nested).opacity(opacity)));
+        if nested.has_contents {
+            let border = self.style.theme.border.opacity(opacity);
+            window.paint_quad(outline(bounds, border, BorderStyle::Solid));
+        }
+    }
+
+    /// Folders that are too small to show their contents have the colour of what is in them.
     fn tile_color(&self, nested: &NestedTile) -> Hsla {
-        let strength = match self.report.tree.node(nested.node).kind {
-            // Folders are a light tint, so that the files in them stand out.
-            NodeKind::Folder => (0.18 + 0.06 * nested.depth as f32).min(0.4),
-            NodeKind::File | NodeKind::ExtraHardLink => 0.85,
-        };
-        on_water(self.color(nested.node, nested.depth), strength, &self.style.theme)
+        if nested.has_contents {
+            return self.style.theme.window;
+        }
+        self.color(nested.node, nested.depth)
     }
 
     fn bounds_of(&self, tile: &Tile) -> Bounds<Pixels> {
@@ -89,13 +97,13 @@ impl Painter<'_> {
         let Some(nested) = tiles.iter().find(|nested| Some(nested.node) == node) else { return };
         let bounds = self.bounds_of(&nested.tile);
         let frame = outline(bounds, color, BorderStyle::Solid);
-        window.paint_quad(frame.border_widths(px(2.)).corner_radii(radius(&bounds)));
+        window.paint_quad(frame.border_widths(px(2.)));
     }
 
-    /// Folders have room for one line above their contents, files for two.
+    /// Folders with contents have room for one line above them, the others for two.
     fn paint_tile_labels(
         &self,
-        node: &Node,
+        nested: &NestedTile,
         bounds: Bounds<Pixels>,
         color: Hsla,
         window: &mut Window,
@@ -108,14 +116,15 @@ impl Painter<'_> {
         }
         let width = bounds.size.width - TEXT_INSET * 2.;
         let first_line = bounds.origin + point(TEXT_INSET, LABEL_TOP);
-        let is_folder = node.kind == NodeKind::Folder;
-        let weight = if is_folder { FontWeight::SEMIBOLD } else { FontWeight::MEDIUM };
-        let name = Label { weight, color };
+        let node = self.report.tree.node(nested.node);
+        let weight = if nested.has_contents { FontWeight::SEMIBOLD } else { FontWeight::NORMAL };
+        let name = Label { size: SMALL_SIZE, weight, color };
         let name = name.shape_to_fit(&format::clean_name(&node.name), width, window);
         paint_line(&name, first_line, window, cx);
 
-        let size_text = Label { weight: FontWeight::NORMAL, color }.shape(&format::size(node.size), window);
-        let offset = if is_folder {
+        let size_text = Label { size: SMALL_SIZE, weight: FontWeight::NORMAL, color };
+        let size_text = size_text.shape(&format::size(node.size), window);
+        let offset = if nested.has_contents {
             let is_beside = name.width() + TEXT_INSET + size_text.width() <= width;
             is_beside.then(|| point(name.width() + TEXT_INSET, px(0.)))
         } else {
@@ -130,8 +139,4 @@ impl Painter<'_> {
 
 fn shorter_side(bounds: &Bounds<Pixels>) -> Pixels {
     bounds.size.width.min(bounds.size.height)
-}
-
-fn radius(bounds: &Bounds<Pixels>) -> Pixels {
-    MAX_RADIUS.min(shorter_side(bounds) / 4.)
 }

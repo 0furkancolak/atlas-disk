@@ -30,6 +30,7 @@ fn entries_are_drawn_inside_their_folder() {
     let (big, inside) = (named(&tree, &tiles, "big"), named(&tree, &tiles, "x"));
     assert_eq!((big.depth, inside.depth), (0, 1));
     assert_eq!(big.branch, inside.branch);
+    assert_eq!((big.has_contents, inside.has_contents), (true, false));
     assert!(inside.tile.left >= big.tile.left + SPACING.padding);
     assert!(inside.tile.top >= big.tile.top + SPACING.header);
     assert!(inside.tile.right <= big.tile.right && inside.tile.bottom <= big.tile.bottom);

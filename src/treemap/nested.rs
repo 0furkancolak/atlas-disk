@@ -23,6 +23,8 @@ pub struct NestedTile {
     pub depth: usize,
     /// Position in `depth` zero of the entry that this one belongs to.
     pub branch: usize,
+    /// Whether tiles of its entries are drawn inside this one.
+    pub has_contents: bool,
     pub tile: Tile,
 }
 
@@ -31,7 +33,7 @@ pub fn layout_folder(tree: &Tree, folder: NodeId, area: Tile, spacing: &Spacing)
     let mut tiles: Vec<NestedTile> = layout_entries(tree, folder, area, spacing.min_area)
         .into_iter()
         .enumerate()
-        .map(|(branch, (node, tile))| NestedTile { node, depth: 0, branch, tile })
+        .map(|(branch, (node, tile))| NestedTile { node, depth: 0, branch, has_contents: false, tile })
         .collect();
 
     let mut next = 0;
@@ -41,9 +43,16 @@ pub fn layout_folder(tree: &Tree, folder: NodeId, area: Tile, spacing: &Spacing)
             continue;
         }
         let Some(inner) = inner_area(&parent.tile, spacing) else { continue };
-        for (node, tile) in layout_entries(tree, parent.node, inner, spacing.min_area) {
-            tiles.push(NestedTile { node, depth: parent.depth + 1, branch: parent.branch, tile });
-        }
+        let entries = layout_entries(tree, parent.node, inner, spacing.min_area);
+        tiles[next - 1].has_contents = !entries.is_empty();
+        let (depth, branch) = (parent.depth + 1, parent.branch);
+        tiles.extend(entries.into_iter().map(|(node, tile)| NestedTile {
+            node,
+            depth,
+            branch,
+            has_contents: false,
+            tile,
+        }));
     }
     tiles
 }

@@ -1,4 +1,4 @@
-//! The panels beside the chart.
+//! The lists beside the chart.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Panel {
@@ -40,14 +40,14 @@ impl Panel {
 
     pub fn explanation(self) -> &'static str {
         match self {
-            Self::Contents => "Files and folders, largest first",
-            Self::Files => "From every folder of the scan",
-            Self::OldFiles => "Not changed for a year or longer",
-            Self::Types => "Click a type to see only its files",
-            Self::Cleanup => "Only a hint: nothing is deleted here",
-            Self::Duplicates => "Files from 1 MiB that are equal",
-            Self::Changes => "Compared with a saved scan",
-            Self::Filter => "Applies to the chart and to every list",
+            Self::Contents => "Largest first. Double click opens a folder.",
+            Self::Files => "From every folder of the scan.",
+            Self::OldFiles => "Not changed for a year or longer.",
+            Self::Types => "Click a type to see only its files.",
+            Self::Cleanup => "Caches and builds. Only a hint, by name.",
+            Self::Duplicates => "Equal files of 1 MiB or more.",
+            Self::Changes => "Compared with a saved scan.",
+            Self::Filter => "Applies to the chart and to every list.",
         }
     }
 }

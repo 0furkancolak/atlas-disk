@@ -22,21 +22,21 @@ pub struct LegendEntry {
     pub label: &'static str,
 }
 
-/// Old files sink: the colours go from shallow water to the deep sea.
+/// Limit in days, colour and name. The older, the darker.
 const AGES: [(u32, u32, &str); 5] = [
-    (30, 0x7fe3d0, "Last month"),
-    (182, 0x3fbdb8, "Half a year"),
-    (365, 0x2491a3, "One year"),
-    (1095, 0x226487, "Three years"),
-    (u32::MAX, 0x2c3f6e, "Older"),
+    (30, 0xbfd2f3, "Last month"),
+    (182, 0x95b2e5, "Half a year"),
+    (365, 0x6d92d6, "One year"),
+    (1095, 0x4972c0, "Three years"),
+    (u32::MAX, 0x2d54a0, "Older"),
 ];
 const DEPTHS: [(u32, &str); 6] = [
-    (0x8fe0cf, "Level 1"),
-    (0x55c4c0, "2"),
-    (0x2f9fb0, "3"),
-    (0x27799a, "4"),
-    (0x2a567e, "5"),
-    (0x2f3d63, "6 or deeper"),
+    (0xbfd2f3, "Level 1"),
+    (0x95b2e5, "2"),
+    (0x6d92d6, "3"),
+    (0x4972c0, "4"),
+    (0x2d54a0, "5"),
+    (0x1e3a71, "6 or deeper"),
 ];
 
 impl ColorMode {
@@ -84,14 +84,14 @@ fn entry(color: Hsla, label: &'static str) -> LegendEntry {
 
 pub fn type_color(file_type: FileType) -> Hsla {
     rgb(match file_type {
-        FileType::Video => 0x1a7f93,
-        FileType::Image => 0x56c2a4,
-        FileType::Audio => 0x9a7fd1,
-        FileType::Document => 0xe8b652,
-        FileType::Archive => 0xe27d5f,
-        FileType::Code => 0x4f8fd8,
-        FileType::Program => 0x3d5f8c,
-        FileType::Other => 0x9fb4b8,
+        FileType::Video => 0x5788c7,
+        FileType::Image => 0xd9b06b,
+        FileType::Audio => 0xb496d0,
+        FileType::Document => 0x7abec6,
+        FileType::Archive => 0xd17468,
+        FileType::Code => 0x4f5e9c,
+        FileType::Program => 0x955e78,
+        FileType::Other => 0x9e9e9e,
     })
     .into()
 }
@@ -108,9 +108,9 @@ pub fn text_on(color: Hsla) -> Hsla {
     if contrast(dark, color) >= contrast(light, color) { dark } else { light }
 }
 
-/// How strong a folder or file stands out from the water behind it.
-pub fn on_water(color: Hsla, strength: f32, theme: &Theme) -> Hsla {
-    theme.water.blend(color.opacity(strength))
+/// How strong an entry stands out from the panel behind the chart.
+pub fn on_panel(color: Hsla, strength: f32, theme: &Theme) -> Hsla {
+    theme.panel.blend(color.opacity(strength))
 }
 
 /// Contrast ratio as defined by WCAG, from 1 to 21.

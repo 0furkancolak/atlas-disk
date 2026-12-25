@@ -1,95 +1,55 @@
-//! Where the panels float, and what the chart has left between them.
+//! What there is room for in a window of some size.
 
-use gpui::{Bounds, Edges, Pixels, Point, Size, px};
+use gpui::{Pixels, Size, px};
 
-use crate::gui::chart::{self, Shape};
+#[cfg(test)]
+use crate::gui::widgets::{BAR_HEIGHT, ROW_HEIGHT};
 
-/// Distance of everything that floats from the edges of the window.
-pub const EDGE: Pixels = px(16.);
-pub const GAP: Pixels = px(8.);
-pub const BAR_HEIGHT: Pixels = px(48.);
-pub const NOTE_HEIGHT: Pixels = px(32.);
-pub const RAIL_WIDTH: Pixels = px(48.);
-pub const PANEL_WIDTH: Pixels = px(320.);
-pub const PLATE_WIDTH: Pixels = px(256.);
+pub const PANEL_WIDTH: Pixels = px(340.);
+pub const DETAILS_HEIGHT: Pixels = px(64.);
 
-/// Below this width the bars at the top need two rows, and panels cover the chart.
-const MIN_WIDE: Pixels = px(860.);
-/// Enough for the chart between a panel and a plate.
-const MIN_EXTRA_WIDE: Pixels = px(1160.);
-const MIN_TALL: Pixels = px(560.);
-const MIN_FOR_LEGEND: Pixels = px(560.);
-/// Lower windows with two rows at the top leave out the path.
-const MIN_FOR_PATH_ROW: Pixels = px(400.);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum WidthClass {
-    Narrow,
-    Wide,
-    ExtraWide,
-}
+/// In narrower windows the panel takes the place of the chart.
+const MIN_WIDE: Pixels = px(760.);
+const MIN_FOR_EVERYTHING: Pixels = px(760.);
+const MIN_FOR_LEGEND_NAMES: Pixels = px(620.);
+const MIN_HEIGHT_FOR_LEGEND: Pixels = px(400.);
+const MIN_HEIGHT_FOR_DETAILS: Pixels = px(520.);
 
 #[derive(Debug, Clone, Copy)]
 pub struct Space {
-    window: Size<Pixels>,
-    width: WidthClass,
-    pub margins: Edges<Pixels>,
-    pub shows_plates: bool,
-    pub shows_path: bool,
+    pub is_narrow: bool,
+    pub shows_legend: bool,
+    pub shows_details: bool,
+    /// Without room for their names, the colours explain themselves in tooltips.
+    pub has_legend_names: bool,
+    /// The chart is wide enough for a sentence above it and for all details below it.
+    pub is_chart_wide: bool,
 }
 
 impl Space {
-    pub fn new(window: Size<Pixels>, shape: Shape, shows_panel: bool, shows_notes: bool) -> Self {
-        let width = match window.width {
-            width if width >= MIN_EXTRA_WIDE => WidthClass::ExtraWide,
-            width if width >= MIN_WIDE => WidthClass::Wide,
-            _ => WidthClass::Narrow,
-        };
-        let shows_plates = window.height >= MIN_TALL
-            && match width {
-                WidthClass::ExtraWide => true,
-                WidthClass::Wide => !shows_panel,
-                WidthClass::Narrow => false,
-            };
-        let bar = EDGE + BAR_HEIGHT + GAP;
-        let rail = EDGE + RAIL_WIDTH + EDGE;
-        let is_narrow = width == WidthClass::Narrow;
-        let left = if shows_panel && !is_narrow { rail + PANEL_WIDTH + GAP } else { rail };
-        // Rings leave the corners free, so the plate fits there without a margin.
-        let needs_room = shows_plates && (shows_panel || shape == Shape::Tiles);
-        let right = if needs_room { EDGE + PLATE_WIDTH + EDGE } else { EDGE };
-        let shows_path = !is_narrow || window.height >= MIN_FOR_PATH_ROW;
-        let top = if is_narrow && shows_path { bar + BAR_HEIGHT + GAP } else { bar };
-        let bottom = if shows_notes { bar + NOTE_HEIGHT + GAP } else { bar };
-        let margins = Edges { top: top + GAP, right, bottom: bottom + GAP, left };
-        Self { window, width, margins, shows_plates, shows_path }
+    pub fn new(window: Size<Pixels>, shows_panel: bool) -> Self {
+        let is_narrow = window.width < MIN_WIDE;
+        let chart_width = chart_width(window.width, is_narrow, shows_panel);
+        Self {
+            is_narrow,
+            shows_legend: window.height >= MIN_HEIGHT_FOR_LEGEND,
+            shows_details: window.height >= MIN_HEIGHT_FOR_DETAILS,
+            has_legend_names: chart_width >= MIN_FOR_LEGEND_NAMES,
+            is_chart_wide: chart_width >= MIN_FOR_EVERYTHING,
+        }
     }
 
-    pub fn is_narrow(&self) -> bool {
-        self.width == WidthClass::Narrow
+    /// What the bars leave of the height of the window.
+    #[cfg(test)]
+    fn chart_height(&self, window_height: Pixels) -> Pixels {
+        let legend = if self.shows_legend { ROW_HEIGHT } else { px(0.) };
+        let details = if self.shows_details { DETAILS_HEIGHT } else { px(0.) };
+        window_height - BAR_HEIGHT * 2. - legend - details - ROW_HEIGHT
     }
+}
 
-    pub fn has_legend(&self) -> bool {
-        self.window.width >= MIN_FOR_LEGEND
-    }
-
-    pub fn is_extra_wide(&self) -> bool {
-        self.width == WidthClass::ExtraWide
-    }
-
-    /// Below the bars at the top.
-    pub fn side_top(&self) -> Pixels {
-        self.margins.top - GAP
-    }
-
-    /// Above the dock.
-    pub fn side_bottom(&self) -> Pixels {
-        EDGE + BAR_HEIGHT + GAP
-    }
-
-    pub fn chart(&self) -> Bounds<Pixels> {
-        chart::free_area(Bounds::new(Point::default(), self.window), self.margins)
-    }
+fn chart_width(window_width: Pixels, is_narrow: bool, shows_panel: bool) -> Pixels {
+    if shows_panel && !is_narrow { window_width - PANEL_WIDTH } else { window_width }
 }
 
 #[cfg(test)]

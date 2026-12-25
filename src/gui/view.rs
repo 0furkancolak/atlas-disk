@@ -1,37 +1,41 @@
 //! The contents of the window and what happens on clicks and keys.
 
-mod center;
+mod chart_area;
+mod details;
 mod dialogs;
-mod dock;
+mod empty;
 mod filter_panel;
 mod jobs;
+mod menu;
 mod panels;
-mod plate;
-mod rail;
 mod space;
 mod status;
-mod top;
-
-use std::sync::Arc;
+mod toolbar;
 
 use gpui::{
-    App, ClickEvent, Context, Div, FocusHandle, KeyDownEvent, MouseButton, MouseDownEvent, MouseExitEvent,
-    MouseMoveEvent, ScrollStrategy, Task, UniformListScrollHandle, Window, div, prelude::*, px,
+    App, ClickEvent, Context, FocusHandle, KeyDownEvent, MouseDownEvent, MouseExitEvent, MouseMoveEvent,
+    ScrollStrategy, Task, UniformListScrollHandle, Window, div, prelude::*,
 };
 
 use super::Content;
-use super::chart::{self, Chart, ChartStyle, Shape};
+use super::chart::{self, Chart, Shape};
 use super::fonts::Fonts;
-use super::keys::{self, Command, InputMode, MainModifier};
+use super::keys::{self, Command, InputMode, Run};
 use super::model::Model;
 use super::palette::ColorMode;
+use super::panel::Panel;
 use super::theme::{Theme, ThemeChoice};
 use super::widgets::BODY_SIZE;
-use crate::date;
 use crate::snapshot::Snapshot;
 use crate::source::{Session, Source};
 use crate::tree::{NodeId, NodeKind};
-use space::{EDGE, GAP, Space};
+use space::Space;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Menu {
+    Open,
+    Closed,
+}
 
 pub struct AtlasView {
     model: Model,
@@ -41,6 +45,7 @@ pub struct AtlasView {
     color_mode: ColorMode,
     chart: Chart,
     list_scroll: UniformListScrollHandle,
+    menu: Menu,
     focus: FocusHandle,
     /// Replacing it drops the search for an earlier text.
     search_task: Option<Task<()>>,
@@ -74,9 +79,14 @@ impl AtlasView {
             color_mode: ColorMode::default(),
             chart: Chart::default(),
             list_scroll: UniformListScrollHandle::new(),
+            menu: Menu::Closed,
             focus,
             search_task: None,
         };
+        // In a narrow window the list would hide the chart.
+        if view.model.panel().is_none() && !view.space(window).is_narrow {
+            view.model.open_panel(Panel::Contents);
+        }
         match content {
             Content::Scan(Session { target, source: Source::Running(scan), .. }) => {
                 let started = view.model.watch(target, scan);
@@ -113,17 +123,27 @@ impl AtlasView {
             // Presses the button that has the focus.
             return;
         }
-        let is_held = event.keystroke.modifiers.secondary(cx);
-        let main = if is_held { MainModifier::Held } else { MainModifier::Free };
-        if let Some(command) = keys::command_for(&event.keystroke, main, self.model.input_mode()) {
+        if let Some(command) = keys::command_for(&event.keystroke, self.model.input_mode()) {
             self.focus.focus(window, cx);
             self.run(command, cx);
             cx.stop_propagation();
         }
     }
 
+    fn on_run(&mut self, Run(command): &Run, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus.focus(window, cx);
+        self.run(command.clone(), cx);
+    }
+
     fn run(&mut self, command: Command, cx: &mut Context<Self>) {
+        if command.needs_result() && self.model.browser().is_none() {
+            return;
+        }
+        let menu = std::mem::replace(&mut self.menu, Menu::Closed);
         match command {
+            Command::ToggleMenu if menu == Menu::Closed => self.menu = Menu::Open,
+            Command::ToggleMenu => {}
+            Command::Cancel if menu == Menu::Open => {}
             Command::Select(movement) => self.model.select(movement),
             Command::Open => self.model.open_selected(),
             Command::Leave => self.model.leave_folder(),
@@ -253,80 +273,42 @@ fn on_click(
 impl Render for AtlasView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = self.theme(window);
-        let space =
-            Space::new(window.viewport_size(), self.shape, self.shows_panel(), self.has_lasting_notes());
+        let space = self.space(window);
+        let content = match self.model.browser() {
+            None => self.waiting(window.viewport_size().height, &theme, cx),
+            Some(browser) => div()
+                .flex()
+                .when(self.shows_panel(), |row| row.child(self.panel(&space, &theme, cx)))
+                .when(!space.is_narrow || !self.shows_panel(), |row| {
+                    row.child(self.chart_area(browser, &space, &theme, cx))
+                }),
+        };
         div()
             .track_focus(&self.focus)
+            .on_action(cx.listener(Self::on_run))
             .on_key_down(cx.listener(Self::on_key))
             .size_full()
-            .relative()
+            .flex()
+            .flex_col()
             .overflow_hidden()
-            .bg(theme.water)
+            .bg(theme.panel)
             .font_family(theme.fonts.text)
             .text_color(theme.text)
             .text_size(BODY_SIZE)
-            .child(self.chart_layer(&space, &theme, cx))
-            .children(self.center(&space, &theme, cx))
-            .child(self.top(&space, &theme, cx))
-            .child(self.side(&space, &theme, cx))
-            .children(self.plates(&space, &theme, cx))
-            .child(self.bottom(&space, &theme, cx))
+            .child(self.toolbar(&space, &theme, window, cx))
+            .child(content.flex_1().min_h_0().w_full())
+            .children(self.model.browser().map(|browser| self.status_bar(browser, &theme, cx)))
+            .children(self.menu(&theme, cx))
     }
 }
 
 impl AtlasView {
+    fn space(&self, window: &Window) -> Space {
+        Space::new(window.viewport_size(), self.shows_panel())
+    }
+
     /// Matches of a search need the panel, whether it was open or not.
     fn shows_panel(&self) -> bool {
         self.model.panel().is_some() || self.model.matches().is_some()
-    }
-
-    fn chart_layer(&self, space: &Space, theme: &Theme, cx: &Context<Self>) -> Div {
-        let style = ChartStyle {
-            shape: self.shape,
-            color_mode: self.color_mode,
-            theme: *theme,
-            margins: space.margins,
-            selected: self.model.selected_node(),
-            hovered: self.model.hovered,
-            now: date::now(),
-            pulse: self.model.progress().map(|(_, elapsed)| elapsed),
-        };
-        let insights = self.model.insights().map(Arc::clone);
-        div()
-            .absolute()
-            .inset_0()
-            .on_mouse_move(cx.listener(Self::on_chart_move))
-            .on_mouse_exit(cx.listener(Self::on_chart_exit))
-            .on_mouse_down(MouseButton::Left, cx.listener(Self::on_chart_click))
-            .child(self.chart.element(self.model.browser(), insights, style))
-    }
-
-    /// The buttons at the left edge and the panel that they open.
-    fn side(&self, space: &Space, theme: &Theme, cx: &Context<Self>) -> Div {
-        div()
-            .absolute()
-            .left(EDGE)
-            .top(space.side_top())
-            .bottom(space.side_bottom())
-            .when(space.is_narrow(), |side| side.right(EDGE))
-            .flex()
-            .items_start()
-            .gap(GAP)
-            .child(self.rail(theme, cx))
-            .when(self.shows_panel(), |side| side.child(self.panel(space, theme, cx)))
-    }
-
-    fn bottom(&self, space: &Space, theme: &Theme, cx: &Context<Self>) -> Div {
-        div()
-            .absolute()
-            .left(EDGE)
-            .right(EDGE)
-            .bottom(EDGE)
-            .flex()
-            .flex_col()
-            .items_center()
-            .gap(px(8.))
-            .children(self.status(theme, cx))
-            .child(self.dock(space, theme, cx))
     }
 }

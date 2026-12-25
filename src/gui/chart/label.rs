@@ -2,13 +2,12 @@
 
 use gpui::{App, FontWeight, Hsla, Pixels, Point, ShapedLine, SharedString, TextAlign, TextRun, Window, px};
 
-use crate::gui::widgets::SMALL_SIZE;
-
 pub const LINE_HEIGHT: Pixels = px(16.);
 const ELLIPSIS: &str = "…";
 
 /// How a line of text looks.
 pub struct Label {
+    pub size: Pixels,
     pub weight: FontWeight,
     pub color: Hsla,
 }
@@ -25,7 +24,7 @@ impl Label {
             underline: None,
             strikethrough: None,
         };
-        window.text_system().shape_line(SharedString::from(text.to_string()), SMALL_SIZE, &[run], None)
+        window.text_system().shape_line(SharedString::from(text.to_string()), self.size, &[run], None)
     }
 
     /// Cuts text that is too wide and marks the cut.

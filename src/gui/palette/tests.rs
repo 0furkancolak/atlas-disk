@@ -33,7 +33,7 @@ fn text_is_readable_on_every_colour() {
     for entry in all {
         for theme in Theme::both() {
             for strength in [0.18, 0.3, 0.7, 0.85, 1.0] {
-                let color = on_water(entry.color, strength, &theme);
+                let color = on_panel(entry.color, strength, &theme);
                 let contrast = contrast(text_on(color), color);
                 assert!(contrast >= 4.5, "{} at {strength}: {contrast}", entry.label);
             }

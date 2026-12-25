@@ -3,17 +3,17 @@ use crate::gui::palette::contrast;
 
 const FONTS: Fonts = Fonts { text: "Text", monospace: "Mono" };
 
-fn background(choice: ThemeChoice, system: WindowAppearance) -> Hsla {
-    Theme::new(choice, system, FONTS).background
+fn window_color(choice: ThemeChoice, system: WindowAppearance) -> Hsla {
+    Theme::new(choice, system, FONTS).window
 }
 
 #[test]
 fn the_system_decides_until_the_user_does() {
-    let (light, dark) = (Theme::light(FONTS).background, Theme::dark(FONTS).background);
-    assert_eq!(background(ThemeChoice::System, WindowAppearance::Light), light);
-    assert_eq!(background(ThemeChoice::System, WindowAppearance::VibrantDark), dark);
-    assert_eq!(background(ThemeChoice::Dark, WindowAppearance::Light), dark);
-    assert_eq!(background(ThemeChoice::Light, WindowAppearance::Dark), light);
+    let (light, dark) = (Theme::light(FONTS).window, Theme::dark(FONTS).window);
+    assert_eq!(window_color(ThemeChoice::System, WindowAppearance::Light), light);
+    assert_eq!(window_color(ThemeChoice::System, WindowAppearance::VibrantDark), dark);
+    assert_eq!(window_color(ThemeChoice::Dark, WindowAppearance::Light), dark);
+    assert_eq!(window_color(ThemeChoice::Light, WindowAppearance::Dark), light);
 }
 
 #[test]
@@ -24,15 +24,12 @@ fn the_choices_repeat() {
 }
 
 #[test]
-fn text_is_readable_on_the_water_and_on_panels() {
+fn text_is_readable_on_every_surface() {
     for theme in Theme::both() {
-        for water in [theme.water, theme.deep] {
-            let panel = water.blend(theme.panel);
-            for behind in [water, panel, panel.blend(theme.background), theme.surface] {
-                for text in [theme.text, theme.muted] {
-                    let contrast = contrast(text, behind);
-                    assert!(contrast >= 4.5, "{text:?} on {behind:?}: {contrast}");
-                }
+        for behind in [theme.window, theme.panel, theme.hover] {
+            for text in [theme.text, theme.muted, theme.accent, theme.error, theme.warning] {
+                let contrast = contrast(text, behind);
+                assert!(contrast >= 4.5, "{text:?} on {behind:?}: {contrast}");
             }
         }
         assert!(contrast(theme.accent_text, theme.accent) >= 4.5);

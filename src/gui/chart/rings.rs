@@ -8,8 +8,10 @@ use super::label::{LINE_HEIGHT, Label, paint_line};
 use super::zoom::{RingCamera, between};
 use super::{Painter, Target};
 use crate::format;
-use crate::gui::palette::{on_water, text_on};
+use crate::gui::palette::{on_panel, text_on};
+use crate::gui::widgets::{SMALL_SIZE, TITLE_SIZE};
 use crate::sunburst::{self, Arc, Limits};
+use crate::tree::{ROOT, short_name};
 
 const MAX_RINGS: usize = 5;
 /// Fewer rings would be too thick.
@@ -26,6 +28,9 @@ const GAP: f64 = 1.5;
 const MAX_CURVE: f64 = 0.24;
 const MIN_LABEL_WIDTH: f64 = 40.0;
 const LABEL_PADDING: f64 = 10.0;
+/// Smaller holes have no room for three lines of text.
+const MIN_HOLE_WITH_TEXT: Pixels = px(48.);
+const MIDDLE_LINE_HEIGHT: Pixels = px(20.);
 
 /// The inner and the outer edge of all rings together.
 pub fn radii(area: Bounds<Pixels>) -> (Pixels, Pixels) {
@@ -143,6 +148,33 @@ impl Painter<'_> {
             self.paint_ring_label(arc, &segment, &geometry, window, cx);
         }
         self.paint_ring_frame(arcs, &geometry, window);
+        self.paint_middle(&geometry, window, cx);
+    }
+
+    /// Names the entry under the mouse, or else the open folder.
+    fn paint_middle(&self, geometry: &Geometry, window: &mut Window, cx: &mut App) {
+        if geometry.hole < MIN_HOLE_WITH_TEXT {
+            return;
+        }
+        let tree = &self.report.tree;
+        let folder = tree.node(self.folder);
+        let (node, note) = match self.style.hovered.map(|hovered| tree.node(hovered)) {
+            Some(node) => (node, format::percent(node.size, folder.size)),
+            None if self.folder == ROOT => (folder, format::count(self.report.files, "file")),
+            None => (folder, "Click to go back".to_string()),
+        };
+        let theme = &self.style.theme;
+        let small = Label { size: SMALL_SIZE, weight: FontWeight::NORMAL, color: theme.muted };
+        let large = Label { size: TITLE_SIZE, weight: FontWeight::SEMIBOLD, color: theme.text };
+        let lines = [(&small, short_name(node)), (&large, format::size(node.size)), (&small, note)];
+        let width = geometry.hole * 1.6;
+        let mut top = geometry.center.y - MIDDLE_LINE_HEIGHT * lines.len() as f32 / 2.;
+        for (label, text) in lines {
+            let line = label.shape_to_fit(&text, width, window);
+            let left = geometry.center.x - line.width() / 2.;
+            paint_line(&line, point(left, top), window, cx);
+            top += MIDDLE_LINE_HEIGHT;
+        }
     }
 
     pub fn paint_ring_zoom(
@@ -189,7 +221,7 @@ impl Painter<'_> {
     }
 
     fn arc_color(&self, arc: &Arc, depth: usize) -> gpui::Hsla {
-        on_water(self.color(arc.node, depth), 1.0 - 0.06 * depth as f32, &self.style.theme)
+        on_panel(self.color(arc.node, depth), 1.0 - 0.06 * depth as f32, &self.style.theme)
     }
 
     fn paint_ring_label(
@@ -205,7 +237,7 @@ impl Painter<'_> {
             return;
         }
         let color = text_on(self.arc_color(arc, arc.depth));
-        let label = Label { weight: FontWeight::MEDIUM, color };
+        let label = Label { size: SMALL_SIZE, weight: FontWeight::NORMAL, color };
         let name = format::clean_name(&self.report.tree.node(arc.node).name);
         let line = label.shape_to_fit(&name, px((width - LABEL_PADDING) as f32), window);
         let middle =
@@ -216,7 +248,7 @@ impl Painter<'_> {
     /// Marks the selected entry and the one under the mouse.
     fn paint_ring_frame(&self, arcs: &[Arc], geometry: &Geometry, window: &mut Window) {
         let theme = &self.style.theme;
-        let marks = [(self.style.selected, theme.text), (self.style.hovered, theme.accent)];
+        let marks = [(self.style.selected, theme.accent), (self.style.hovered, theme.text)];
         for (node, color) in marks {
             let marked = arcs.iter().find(|arc| Some(arc.node) == node);
             let Some(segment) = marked.and_then(|arc| Segment::new(arc, RingCamera::WHOLE, geometry)) else {

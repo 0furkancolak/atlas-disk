@@ -1,6 +1,7 @@
 //! The window. It shares the scan, the browser and the treemap layout with the terminal.
 
 mod chart;
+mod display;
 mod duplicate_search;
 mod fonts;
 mod icons;
@@ -15,25 +16,21 @@ mod theme;
 mod view;
 mod widgets;
 
-use std::io;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::fmt::Display;
+use std::io::{self, Write};
 
 use gpui::{
     App, Bounds, KeyBinding, Menu, MenuItem, TitlebarOptions, Window, WindowBounds, WindowOptions, actions,
-    prelude::*, px, size,
+    point, prelude::*, px, size,
 };
 
 use crate::filter::Filter;
 use crate::snapshot::Snapshot;
 use crate::source::Session;
+use keys::{MenuEntry, QUIT_KEYS, Run};
 use view::AtlasView;
 
 const APP_NAME: &str = "atlas-disk";
-
-#[cfg(target_os = "macos")]
-const QUIT_KEYS: [&str; 2] = ["cmd-q", "cmd-w"];
-#[cfg(not(target_os = "macos"))]
-const QUIT_KEYS: [&str; 2] = ["ctrl-q", "ctrl-w"];
 
 actions!(atlas_disk, [Quit]);
 
@@ -47,41 +44,21 @@ pub enum Content {
 /// Opens the window and compares with an earlier scan if there is one.
 /// Returns when the window is closed.
 pub fn run(content: Content, earlier: Option<Snapshot>) -> io::Result<()> {
-    check_display()?;
-    let failure = Arc::new(Mutex::new(None));
-    let reported = Arc::clone(&failure);
-
-    gpui_platform::application().run(move |cx: &mut App| {
-        quit_with_the_window(cx);
-        let options = window_options(cx);
-        let window = cx.open_window(options, move |window, cx| build_view(content, earlier, window, cx));
-        cx.spawn(async move |cx| {
-            if let Err(error) = window.await {
-                *reported.lock().unwrap_or_else(PoisonError::into_inner) = Some(error.to_string());
-                cx.update(|cx| cx.quit());
-            }
-        })
-        .detach();
-        cx.activate(true);
-    });
-
-    let failure = failure.lock().unwrap_or_else(PoisonError::into_inner).take();
-    failure.map_or(Ok(()), |error| Err(io::Error::other(format!("could not open the window: {error}"))))
-}
-
-/// Without this, the library would run without any window on Linux.
-fn check_display() -> io::Result<()> {
-    let has_display = ["WAYLAND_DISPLAY", "DISPLAY"].iter().any(|name| std::env::var_os(name).is_some());
-    if cfg!(target_os = "linux") && !has_display {
-        return Err(io::Error::other("there is no display to open a window on"));
+    if !display::is_available() {
+        let problem = "there is no display to open a window on (DISPLAY and WAYLAND_DISPLAY are not set)";
+        return Err(io::Error::other(problem));
     }
+    display::application().run(move |cx: &mut App| {
+        quit_with_the_window(cx);
+        bind_shortcuts(cx);
+        set_menus(cx);
+        open_window(content, earlier, cx);
+    });
     Ok(())
 }
 
 fn quit_with_the_window(cx: &mut App) {
     cx.on_action(|_: &Quit, cx| cx.quit());
-    cx.bind_keys(QUIT_KEYS.map(|keys| KeyBinding::new(keys, Quit, None)));
-    cx.set_menus([Menu::new(APP_NAME).items([MenuItem::action("Quit atlas-disk", Quit)])]);
     cx.on_window_closed(|cx, _| {
         if cx.windows().is_empty() {
             cx.quit();
@@ -90,12 +67,55 @@ fn quit_with_the_window(cx: &mut App) {
     .detach();
 }
 
+fn bind_shortcuts(cx: &mut App) {
+    cx.bind_keys(QUIT_KEYS.map(|keys| KeyBinding::new(keys, Quit, None)));
+    let shortcuts = keys::shortcuts().into_iter();
+    cx.bind_keys(shortcuts.map(|(keys, command)| KeyBinding::new(keys, Run(command), None)));
+}
+
+/// The menu bar of macOS. The window has the same commands in its own menu.
+fn set_menus(cx: &mut App) {
+    let item = |entry: MenuEntry| MenuItem::action(entry.label, Run(entry.command));
+    cx.set_menus([
+        Menu::new(APP_NAME).items([MenuItem::action("Quit atlas-disk", Quit)]),
+        Menu::new("File").items(keys::file_menu().into_iter().map(item)),
+        Menu::new("View").items(keys::view_menu().into_iter().map(item)),
+    ]);
+}
+
+fn open_window(content: Content, earlier: Option<Snapshot>, cx: &App) {
+    let connected = display::connect(cx);
+    cx.spawn(async move |cx| {
+        if let Err(error) = connected.await {
+            fail(&error);
+        }
+        let options = cx.update(|cx| window_options(cx));
+        let window = cx.open_window(options, move |window, cx| build_view(content, earlier, window, cx));
+        if let Err(error) = window.await {
+            fail(&error);
+        }
+        cx.update(|cx| cx.activate(true));
+    })
+    .detach();
+}
+
+/// Ends the program at once, because on macOS quitting the application would report success.
+fn fail(error: &impl Display) -> ! {
+    let _ = writeln!(io::stderr(), "atlas-disk: could not open the window: {error:#}");
+    std::process::exit(1)
+}
+
 fn window_options(cx: &App) -> WindowOptions {
     let bounds = Bounds::centered(None, size(px(1200.), px(760.)), cx);
     WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         window_min_size: Some(size(px(400.), px(320.))),
-        titlebar: Some(TitlebarOptions { title: Some(APP_NAME.into()), ..Default::default() }),
+        // On macOS the toolbar takes the place of the title bar.
+        titlebar: Some(TitlebarOptions {
+            title: Some(APP_NAME.into()),
+            appears_transparent: cfg!(target_os = "macos"),
+            traffic_light_position: Some(point(px(13.), px(13.))),
+        }),
         app_id: Some(APP_NAME.to_string()),
         ..Default::default()
     }

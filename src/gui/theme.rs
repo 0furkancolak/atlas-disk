@@ -22,21 +22,19 @@ enum Brightness {
 #[derive(Debug, Clone, Copy)]
 pub struct Theme {
     pub fonts: Fonts,
-    /// The window from top to bottom: shallow water that becomes deeper.
-    pub water: Hsla,
-    pub deep: Hsla,
-    pub depth_line: Hsla,
-    /// Lets a little of the water through.
+    /// Bars around the content.
+    pub window: Hsla,
+    /// Lists, the chart and menus.
     pub panel: Hsla,
-    /// Fields inside panels.
-    pub background: Hsla,
-    /// For what floats above panels.
-    pub surface: Hsla,
+    /// Below the mouse, and the selected row.
+    pub hover: Hsla,
     pub border: Hsla,
     pub text: Hsla,
     pub muted: Hsla,
+    /// Focus, the primary button and selected data.
     pub accent: Hsla,
     pub accent_text: Hsla,
+    pub error: Hsla,
     pub warning: Hsla,
 }
 
@@ -46,6 +44,14 @@ impl ThemeChoice {
             Self::System => Self::Light,
             Self::Light => Self::Dark,
             Self::Dark => Self::System,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::System => "system",
+            Self::Light => "light",
+            Self::Dark => "dark",
         }
     }
 
@@ -68,41 +74,34 @@ impl Theme {
     }
 
     fn light(fonts: Fonts) -> Self {
-        let deep_water: Hsla = rgb(0x0b5a66).into();
         Self {
             fonts,
-            water: rgb(0xe3f1f3).into(),
-            deep: rgb(0xb9dde4).into(),
-            depth_line: deep_water.opacity(0.09),
-            panel: gpui::white().opacity(0.88),
-            background: deep_water.opacity(0.07),
-            surface: rgb(0xffffff).into(),
-            border: deep_water.opacity(0.16),
-            text: rgb(0x0b2830).into(),
-            muted: rgb(0x3b5860).into(),
-            accent: rgb(0x0b7480).into(),
+            window: rgb(0xf6f6f6).into(),
+            panel: rgb(0xffffff).into(),
+            hover: rgb(0xececec).into(),
+            border: rgb(0xdcdcdc).into(),
+            text: rgb(0x171717).into(),
+            muted: rgb(0x525252).into(),
+            accent: rgb(0x1d4fd7).into(),
             accent_text: rgb(0xffffff).into(),
-            warning: rgb(0xb45309).into(),
+            error: rgb(0xb42318).into(),
+            warning: rgb(0x8a5300).into(),
         }
     }
 
     fn dark(fonts: Fonts) -> Self {
-        let foam: Hsla = rgb(0x9fe3ea).into();
         Self {
             fonts,
-            water: rgb(0x0b2a35).into(),
-            deep: rgb(0x04121a).into(),
-            depth_line: foam.opacity(0.055),
-            panel: Hsla::from(rgb(0x0a212b)).opacity(0.88),
-            background: foam.opacity(0.07),
-            surface: rgb(0x10303c).into(),
-            border: foam.opacity(0.16),
-            text: rgb(0xe2f3f5).into(),
-            muted: rgb(0x92b4bc).into(),
-            accent: rgb(0x4fd1c5).into(),
-            // White would be hard to read on the brighter accent.
-            accent_text: rgb(0x04211f).into(),
-            warning: rgb(0xf5b83d).into(),
+            window: rgb(0x121212).into(),
+            panel: rgb(0x181818).into(),
+            hover: rgb(0x242424).into(),
+            border: rgb(0x2c2c2c).into(),
+            text: rgb(0xededed).into(),
+            muted: rgb(0xa3a3a3).into(),
+            accent: rgb(0x8ab0ff).into(),
+            accent_text: rgb(0x121212).into(),
+            error: rgb(0xff8a80).into(),
+            warning: rgb(0xe8b45a).into(),
         }
     }
 

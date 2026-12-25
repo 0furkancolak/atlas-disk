@@ -155,5 +155,12 @@ impl Tree {
     }
 }
 
+/// The scanned folder is named by its full path, which is too long for most places.
+#[cfg(feature = "gui")]
+pub fn short_name(node: &Node) -> String {
+    let path = std::path::Path::new(&node.name);
+    crate::format::clean_name(path.file_name().unwrap_or(path.as_os_str()))
+}
+
 #[cfg(test)]
 mod tests;

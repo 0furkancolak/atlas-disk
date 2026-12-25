@@ -4,23 +4,19 @@ use super::*;
 
 #[test]
 fn the_chart_always_has_room_between_the_panels() {
-    for (width, height) in [(400., 320.), (700., 500.), (860., 480.), (1160., 700.), (2560., 1400.)] {
-        for shape in [Shape::Rings, Shape::Tiles] {
-            for shows_panel in [false, true] {
-                let space = Space::new(size(px(width), px(height)), shape, shows_panel, false);
-                let chart = space.chart();
-                assert!(chart.size.width >= px(300.), "{width}x{height} {shape:?} {shows_panel}: {chart:?}");
-                assert!(chart.size.height >= px(120.), "{width}x{height}: {chart:?}");
-            }
+    for (width, height) in [(400., 320.), (700., 500.), (760., 480.), (1160., 700.), (2560., 1400.)] {
+        for shows_panel in [false, true] {
+            let space = Space::new(size(px(width), px(height)), shows_panel);
+            let chart = chart_width(px(width), space.is_narrow, shows_panel);
+            assert!(chart >= px(300.), "{width}x{height} {shows_panel}: {chart:?}");
+            assert!(space.chart_height(px(height)) >= px(120.), "{width}x{height}");
         }
     }
 }
 
 #[test]
-fn a_panel_covers_the_chart_only_in_narrow_windows() {
-    let left = |width, shows_panel| {
-        Space::new(size(px(width), px(700.)), Shape::Rings, shows_panel, false).chart().origin.x
-    };
-    assert_eq!(left(700., true), left(700., false));
-    assert!(left(1200., true) >= left(1200., false) + PANEL_WIDTH);
+fn the_panel_takes_the_place_of_the_chart_only_in_narrow_windows() {
+    let is_narrow = |width| Space::new(size(px(width), px(700.)), true).is_narrow;
+    assert!(is_narrow(700.));
+    assert!(!is_narrow(1200.));
 }

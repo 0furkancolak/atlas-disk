@@ -1,10 +1,27 @@
 //! Which key does what in the window.
 
-use gpui::Keystroke;
+use gpui::{Action, Keystroke};
 
 use super::panel::Panel;
+use super::reveal;
 use crate::browser::Movement;
 use crate::filter::Filter;
+
+/// A shortcut with the main modifier: Command on macOS, Control elsewhere.
+#[cfg(target_os = "macos")]
+macro_rules! with_main {
+    ($key:literal) => {
+        concat!("cmd-", $key)
+    };
+}
+#[cfg(not(target_os = "macos"))]
+macro_rules! with_main {
+    ($key:literal) => {
+        concat!("ctrl-", $key)
+    };
+}
+
+pub const QUIT_KEYS: [&str; 2] = [with_main!("q"), with_main!("w")];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -28,8 +45,10 @@ pub enum Command {
     DismissNotice,
     Reveal,
     ChangeTheme,
+    ToggleMenu,
     StartSearch,
-    /// Ends the search, cancels the scan or closes the panel, whichever comes first.
+    /// Closes the menu, ends the search, cancels the scan or closes the panel,
+    /// whichever comes first.
     Cancel,
     CancelScan,
     Type(String),
@@ -37,16 +56,81 @@ pub enum Command {
     Paste,
 }
 
-/// Whether the main modifier is held: Command on macOS, Control elsewhere.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MainModifier {
-    Held,
-    Free,
+impl Command {
+    /// Does nothing before there is a result.
+    pub fn needs_result(&self) -> bool {
+        matches!(
+            self,
+            Self::SaveScan
+                | Self::ExportCsv
+                | Self::CompareWithScan
+                | Self::Reveal
+                | Self::StartSearch
+                | Self::Paste
+        )
+    }
 }
 
-/// How a shortcut with the main modifier is written on this system.
-pub fn shortcut_label(key: &str) -> String {
-    if cfg!(target_os = "macos") { format!("⌘{key}") } else { format!("Ctrl+{key}") }
+/// Lets menus and shortcuts run a command.
+#[derive(Debug, Clone, PartialEq, Action)]
+#[action(namespace = atlas_disk, no_json)]
+pub struct Run(pub Command);
+
+/// A command as menus show it.
+pub struct MenuEntry {
+    pub label: &'static str,
+    /// In the notation of the library.
+    pub shortcut: &'static str,
+    pub command: Command,
+}
+
+pub fn file_menu() -> Vec<MenuEntry> {
+    vec![
+        entry("Choose folder", with_main!("o"), Command::ChooseFolder),
+        entry("Scan again", with_main!("r"), Command::Rescan),
+        entry("Save this scan", with_main!("s"), Command::SaveScan),
+        entry("Open a saved scan", with_main!("shift-o"), Command::OpenScan),
+        entry("Compare with a saved scan", with_main!("d"), Command::CompareWithScan),
+        entry("Export as CSV", with_main!("e"), Command::ExportCsv),
+        entry(reveal::LABEL, with_main!("shift-r"), Command::Reveal),
+    ]
+}
+
+pub fn view_menu() -> Vec<MenuEntry> {
+    vec![
+        entry("Search by name", with_main!("f"), Command::StartSearch),
+        entry("Open the selected folder", with_main!("down"), Command::Open),
+        entry("Go to the parent folder", with_main!("up"), Command::Leave),
+        entry("Change the appearance", with_main!("t"), Command::ChangeTheme),
+    ]
+}
+
+fn entry(label: &'static str, shortcut: &'static str, command: Command) -> MenuEntry {
+    MenuEntry { label, shortcut, command }
+}
+
+/// Everything that works together with the main modifier, whatever has the focus.
+pub fn shortcuts() -> Vec<(&'static str, Command)> {
+    let paste = entry("Paste", with_main!("v"), Command::Paste);
+    let entries = file_menu().into_iter().chain(view_menu()).chain([paste]);
+    entries.map(|entry| (entry.shortcut, entry.command)).collect()
+}
+
+/// How the shortcut of a command is written on this system.
+pub fn shortcut_label(command: &Command) -> String {
+    let mut shortcuts = shortcuts().into_iter();
+    let shortcut = shortcuts.find(|(_, other)| other == command).map_or("", |(shortcut, _)| shortcut);
+    let (is_shifted, key) = match shortcut.strip_prefix(with_main!("shift-")) {
+        Some(key) => (true, key),
+        None => (false, shortcut.trim_start_matches(with_main!(""))),
+    };
+    let key = key.to_uppercase().replace("UP", "↑").replace("DOWN", "↓");
+    match (cfg!(target_os = "macos"), is_shifted) {
+        (true, true) => format!("⇧⌘{key}"),
+        (true, false) => format!("⌘{key}"),
+        (false, true) => format!("Ctrl+Shift+{key}"),
+        (false, false) => format!("Ctrl+{key}"),
+    }
 }
 
 /// Where typed letters go.
@@ -56,10 +140,8 @@ pub enum InputMode {
     Search,
 }
 
-pub fn command_for(key: &Keystroke, main: MainModifier, mode: InputMode) -> Option<Command> {
-    if main == MainModifier::Held {
-        return shortcut(key);
-    }
+/// Keys without the main modifier.
+pub fn command_for(key: &Keystroke, mode: InputMode) -> Option<Command> {
     if key.modifiers.control || key.modifiers.platform {
         return None;
     }
@@ -67,24 +149,6 @@ pub fn command_for(key: &Keystroke, main: MainModifier, mode: InputMode) -> Opti
         InputMode::Browse => browse_command(key),
         InputMode::Search => search_command(key),
     })
-}
-
-fn shortcut(key: &Keystroke) -> Option<Command> {
-    match key.key.as_str() {
-        "f" => Some(Command::StartSearch),
-        "o" if key.modifiers.shift => Some(Command::OpenScan),
-        "o" => Some(Command::ChooseFolder),
-        "s" => Some(Command::SaveScan),
-        "d" => Some(Command::CompareWithScan),
-        "e" => Some(Command::ExportCsv),
-        "r" if key.modifiers.shift => Some(Command::Reveal),
-        "r" => Some(Command::Rescan),
-        "t" => Some(Command::ChangeTheme),
-        "v" => Some(Command::Paste),
-        "up" => Some(Command::Leave),
-        "down" => Some(Command::Open),
-        _ => None,
-    }
 }
 
 fn movement(key: &Keystroke) -> Option<Movement> {

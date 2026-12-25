@@ -1,8 +1,8 @@
-//! Small notes above the dock: a running scan, the last problem, and what the sizes leave out.
+//! The line at the bottom: what was scanned, a running scan, the last problem, and what the sizes
+//! leave out.
 
-use gpui::{AnyElement, Context, Div, Hsla, Pixels, Stateful, Svg, div, prelude::*, px};
+use gpui::{AnyElement, Context, Div, Pixels, Role, Stateful, Svg, div, prelude::*, px};
 
-use super::space::NOTE_HEIGHT;
 use super::{AtlasView, on_click};
 use crate::browser::Browser;
 use crate::date;
@@ -12,36 +12,36 @@ use crate::gui::icons::{Icon, spinner};
 use crate::gui::keys::Command;
 use crate::gui::model::NoticeKind;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{SMALL_SIZE, Tip, floating};
+use crate::gui::widgets::{ROW_HEIGHT, SMALL_SIZE, Tip};
+use crate::tree::ROOT;
 
 const NOTE_ICON_SIZE: Pixels = px(14.);
 
 impl AtlasView {
-    /// Nothing if there is nothing to say.
-    pub(super) fn status(&self, theme: &Theme, cx: &Context<Self>) -> Option<Div> {
-        // Without a result, both are shown in the middle of the window.
-        let browser = self.model.browser()?;
-        let notes: Vec<AnyElement> = [
+    pub(super) fn status_bar(&self, browser: &Browser, theme: &Theme, cx: &Context<Self>) -> Div {
+        let notes = [
             self.progress_note(theme, cx),
             self.notice_note(theme, cx),
             self.filter_note(theme, cx),
             self.saved_note(theme),
             omissions_note(browser, theme),
-        ]
-        .into_iter()
-        .flatten()
-        .collect();
-        let row = div().max_w_full().flex().flex_wrap().justify_center().gap(px(8.));
-        (!notes.is_empty()).then(|| row.children(notes))
-    }
-
-    /// Notes that stay get their own space. The others cover the chart for a moment.
-    pub(super) fn has_lasting_notes(&self) -> bool {
-        let is_incomplete = self.model.browser().is_some_and(|browser| {
-            let report = browser.report();
-            !report.unreadable.is_empty() || report.skipped_mounts > 0
-        });
-        is_incomplete || self.model.filter().is_active() || self.model.saved_at().is_some()
+        ];
+        div()
+            .flex_none()
+            .h(ROW_HEIGHT)
+            .px(px(12.))
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(px(16.))
+            .overflow_hidden()
+            .border_t_1()
+            .border_color(theme.border)
+            .bg(theme.window)
+            .text_size(SMALL_SIZE)
+            .text_color(theme.muted)
+            .child(div().min_w_0().truncate().child(summary(browser)))
+            .child(div().min_w_0().flex().gap(px(16.)).children(notes.into_iter().flatten()))
     }
 
     /// Nothing while no scan is running.
@@ -62,7 +62,7 @@ impl AtlasView {
         let notice = self.model.notice.as_ref()?;
         let (icon, color) = match notice.kind {
             NoticeKind::Done => (Icon::Done, theme.accent),
-            NoticeKind::Problem => (Icon::Alert, theme.warning),
+            NoticeKind::Problem => (Icon::Alert, theme.error),
         };
         let close = small_button("dismiss", theme).on_click(on_click(Command::DismissNotice, cx));
         let tip = Tip::new(notice.text.clone()).show(theme);
@@ -74,14 +74,14 @@ impl AtlasView {
         let filter = self.model.filter();
         let clear =
             small_button("clear", theme).on_click(on_click(Command::SetFilter(Filter::default()), cx));
-        let icon = Icon::Filter.draw(NOTE_ICON_SIZE, theme.warning);
+        let icon = Icon::Filter.draw(NOTE_ICON_SIZE, theme.accent);
         let text = format!("Only {}", description(filter));
         filter.is_active().then(|| note("filter-note", icon, text, theme).child(clear).into_any_element())
     }
 
     fn saved_note(&self, theme: &Theme) -> Option<AnyElement> {
         let day = date::day(self.model.saved_at()?);
-        let icon = Icon::OpenScan.draw(NOTE_ICON_SIZE, theme.accent);
+        let icon = Icon::OpenScan.draw(NOTE_ICON_SIZE, theme.muted);
         let tip = Tip::new("Opened from a file. Rescan shows the folder as it is now.").show(theme);
         Some(note("saved", icon, format!("Saved on {day}"), theme).tooltip(tip).into_any_element())
     }
@@ -100,33 +100,38 @@ fn description(filter: Filter) -> String {
     format!("{files} {}", conditions.join(", ")).trim_end().to_string()
 }
 
+/// The whole scan in one sentence.
+fn summary(browser: &Browser) -> String {
+    let report = browser.report();
+    let (files, folders) = (format::count(report.files, "file"), format::count(report.folders, "folder"));
+    format!("{} on disk in {files} and {folders}", format::size(browser.node(ROOT).size))
+}
+
 fn note(id: &'static str, icon: Svg, text: String, theme: &Theme) -> Stateful<Div> {
-    floating(theme)
-        .occlude()
+    div()
         .id(id)
         .max_w(px(520.))
         .min_w_0()
-        .h(NOTE_HEIGHT)
         .flex()
         .items_center()
-        .gap(px(8.))
-        .px(px(12.))
-        .text_size(SMALL_SIZE)
+        .gap(px(4.))
+        .text_color(theme.text)
         .child(icon)
         .child(div().min_w_0().truncate().child(text))
 }
 
 fn small_button(id: &'static str, theme: &Theme) -> Stateful<Div> {
-    let (hover, focus): (Hsla, Hsla) = (theme.border, theme.text);
+    let (hover, focus) = (theme.hover, theme.accent);
     div()
         .id(id)
+        .role(Role::Button)
         .aria_label("Close")
         .tab_index(0)
         .flex_none()
-        .p(px(4.))
-        .rounded_full()
+        .p(px(3.))
+        .rounded(px(4.))
         .border_1()
-        .border_color(focus.opacity(0.))
+        .border_color(gpui::transparent_black())
         .cursor_pointer()
         .hover(move |style| style.bg(hover))
         .focus_visible(move |style| style.border_color(focus))

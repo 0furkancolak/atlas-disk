@@ -9,7 +9,7 @@ use crate::gui::icons::Icon;
 use crate::gui::keys::Command;
 use crate::gui::palette::type_color;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{Availability, Button, ButtonKind, SMALL_SIZE, Tip, chip};
+use crate::gui::widgets::{Availability, Button, ButtonKind, SMALL_SIZE, Tip, choice};
 
 const SIZES: [(&str, u64); 5] = [
     ("Any size", 0),
@@ -33,27 +33,27 @@ impl AtlasView {
         let filter = self.model.filter();
         let sizes = SIZES.map(|(label, min_size)| {
             let changed = Filter { min_size, ..filter };
-            chip(label, None, changed == filter, theme).on_click(on_click(Command::SetFilter(changed), cx))
+            choice(label, None, changed == filter, theme).on_click(on_click(Command::SetFilter(changed), cx))
         });
         let ages = AGES.map(|(label, age)| {
             let changed = Filter { age, ..filter };
-            chip(label, None, changed == filter, theme).on_click(on_click(Command::SetFilter(changed), cx))
+            choice(label, None, changed == filter, theme).on_click(on_click(Command::SetFilter(changed), cx))
         });
         let every_type = Filter { file_type: None, ..filter };
-        let any_type = chip("Any type", None, filter.file_type.is_none(), theme)
+        let any_type = choice("Any type", None, filter.file_type.is_none(), theme)
             .on_click(on_click(Command::SetFilter(every_type), cx));
         let types = FileType::ALL.map(|file_type| {
             let changed = Filter { file_type: Some(file_type), ..filter };
-            chip(file_type.label(), Some(type_color(file_type)), changed == filter, theme)
+            choice(file_type.label(), Some(type_color(file_type)), changed == filter, theme)
                 .on_click(on_click(Command::SetFilter(changed), cx))
         });
         let clear = Button {
             id: "clear-filter",
-            kind: ButtonKind::Secondary,
+            kind: ButtonKind::Quiet,
             icon: Icon::Close,
             label: Some("Clear the filter"),
             tip: Tip::new("Show everything again"),
-            availability: if filter.is_active() { Availability::Enabled } else { Availability::Disabled },
+            availability: Availability::when(filter.is_active()),
         };
         div()
             .id("filter")
@@ -63,19 +63,20 @@ impl AtlasView {
             .flex()
             .flex_col()
             .gap(px(16.))
-            .p(px(16.))
+            .px(px(12.))
+            .pb(px(12.))
             .child(group("Size", sizes, theme))
             .child(group("Last change", ages, theme))
             .child(group("Type", std::iter::once(any_type).chain(types), theme))
-            .child(clear.draw(theme, on_click(Command::SetFilter(Filter::default()), cx)))
+            .child(div().flex().child(clear.draw(theme, on_click(Command::SetFilter(Filter::default()), cx))))
     }
 }
 
-fn group(title: &'static str, chips: impl IntoIterator<Item = Stateful<Div>>, theme: &Theme) -> Div {
+fn group(title: &'static str, choices: impl IntoIterator<Item = Stateful<Div>>, theme: &Theme) -> Div {
     div()
         .flex()
         .flex_col()
         .gap(px(8.))
         .child(div().text_size(SMALL_SIZE).text_color(theme.muted).child(title))
-        .child(div().flex().flex_wrap().gap(px(8.)).children(chips))
+        .child(div().flex().flex_wrap().gap(px(4.)).children(choices))
 }
