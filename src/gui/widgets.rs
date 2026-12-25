@@ -241,17 +241,17 @@ pub fn empty_state(
     actions: Vec<AnyElement>,
     theme: &Theme,
 ) -> Div {
-    let icon_frame = div().flex().items_center().justify_center().size(px(56.)).rounded_full();
+    let icon_frame = div().flex_none().flex().items_center().justify_center().size(px(56.)).rounded_full();
     div()
         .size_full()
-        .p(px(16.))
+        .px(px(16.))
         .flex()
         .flex_col()
         .items_center()
         .justify_center()
         .gap(px(8.))
         .child(icon_frame.bg(theme.background).child(icon))
-        .child(section_title(title).max_w_full())
-        .child(div().max_w(px(420.)).text_center().text_color(theme.muted).child(text.into()))
+        .child(section_title(title).flex_none().max_w_full())
+        .child(div().flex_none().max_w(px(420.)).text_center().text_color(theme.muted).child(text.into()))
         .child(div().flex().flex_wrap().justify_center().gap(px(8.)).pt(px(8.)).children(actions))
 }

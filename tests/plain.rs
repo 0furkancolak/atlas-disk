@@ -239,3 +239,27 @@ fn duplicates_are_listed_and_left_alone() {
     assert!(stdout.contains("large/nested/data") && stdout.contains("small/copy"), "{stdout}");
     assert!(root.path().join("small/copy").exists());
 }
+
+/// macOS starts an app without arguments and terminal, in `/` and with a short PATH.
+/// Without a display the window cannot open, so the message shows that the program tried to
+/// open it instead of scanning the disk. On macOS this test would really open a window.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_program_in_an_app_opens_the_window_instead_of_scanning() {
+    let built = Path::new(env!("CARGO_BIN_EXE_atlas-disk"));
+    // Next to the program, because links do not reach other file systems.
+    let folder = TempDir::new_in(built.parent().unwrap()).unwrap();
+    let programs = folder.path().join("atlas-disk.app/Contents/MacOS");
+    fs::create_dir_all(&programs).unwrap();
+    let program = programs.join("atlas-disk");
+    // A copy could not always be started: a test that starts a program at the same moment may
+    // still hold it open for writing.
+    fs::hard_link(built, &program).unwrap();
+
+    let mut command = Command::new(&program);
+    command.env_clear().env("PATH", "/usr/bin:/bin").current_dir("/").stdin(Stdio::null());
+    let (code, stdout, stderr) = run(&mut command);
+    let expected = if cfg!(feature = "gui") { "there is no display" } else { "this build has no window" };
+    assert_eq!((code, stdout.as_str()), (Some(1), ""));
+    assert!(stderr.contains(expected), "{stderr}");
+}

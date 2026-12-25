@@ -11,6 +11,7 @@ mod format;
 mod gui;
 mod insight;
 mod json;
+mod launch;
 mod new_file;
 mod plain;
 mod scan;
@@ -38,7 +39,8 @@ const NO_WINDOW: &str = "this build has no window. Install one that does with:
   cargo install --path . --features gui";
 
 fn main() -> ExitCode {
-    match cli::parse(std::env::args_os().skip(1)) {
+    let program = std::env::current_exe().ok();
+    match cli::parse(launch::arguments(program.as_deref(), std::env::args_os().skip(1))) {
         Ok(Command::Help) => {
             print!("{}", cli::HELP);
             ExitCode::SUCCESS
@@ -74,11 +76,16 @@ fn run(request: &ScanRequest) -> ExitCode {
 
 fn scan_and_show(request: &ScanRequest) -> io::Result<Outcome> {
     let earlier = request.files.compare.as_deref().map(open_saved).transpose()?;
+    #[cfg(feature = "gui")]
+    if request.start == cli::Start::AfterChoosing {
+        gui::run(gui::Content::NotChosen(request.filter), earlier)?;
+        return Ok(Outcome::Finished);
+    }
     let session = start(request)?;
     match request.output {
         OutputMode::Automatic if io::stdout().is_terminal() => return ui::run(session),
         #[cfg(feature = "gui")]
-        OutputMode::Window => gui::run(session, earlier)?,
+        OutputMode::Window => gui::run(gui::Content::Scan(session), earlier)?,
         #[cfg(not(feature = "gui"))]
         OutputMode::Window => return Err(io::Error::other(NO_WINDOW)),
         OutputMode::Automatic | OutputMode::Plain | OutputMode::Json | OutputMode::Csv => {

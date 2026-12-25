@@ -37,6 +37,7 @@ impl AtlasView {
         let has_result = self.model.browser().is_some();
         let needs_result = if has_result { Availability::Enabled } else { Availability::Disabled };
         let always = Availability::Enabled;
+        let needs_folder = if self.model.root().is_some() { always } else { Availability::Disabled };
         let (scan_icon, scan_text, scan_key, scan) = if self.model.progress().is_some() {
             (Icon::Close, "Cancel the scan", "Esc".to_string(), Command::CancelScan)
         } else {
@@ -50,7 +51,7 @@ impl AtlasView {
         let buttons = [
             action("choose", Icon::FolderOpen, "Scan another folder", shortcut_label("O"), always)
                 .draw(theme, on_click(Command::ChooseFolder, cx)),
-            action("scan", scan_icon, scan_text, scan_key, always).draw(theme, on_click(scan, cx)),
+            action("scan", scan_icon, scan_text, scan_key, needs_folder).draw(theme, on_click(scan, cx)),
             action("save", Icon::Save, "Save this scan", shortcut_label("S"), needs_result)
                 .draw(theme, on_click(Command::SaveScan, cx)),
             action("open-scan", Icon::OpenScan, "Open a saved scan", shortcut_label("Shift+O"), always)
@@ -107,7 +108,9 @@ impl AtlasView {
         };
         let bar = bar.child(up.draw(theme, on_click(Command::Leave, cx)));
         let Some(browser) = self.model.browser() else {
-            let name = format::clean_name(self.model.root().as_os_str());
+            let root = self.model.root();
+            let name =
+                root.map_or("No folder chosen".to_string(), |root| format::clean_name(root.as_os_str()));
             return bar.child(div().min_w_0().px(px(8.)).truncate().child(name));
         };
         let folders = browser.report().tree.lineage(browser.folder());

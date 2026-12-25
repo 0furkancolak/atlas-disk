@@ -13,6 +13,7 @@ pub enum Command {
     Leave,
     Rescan,
     ChooseFolder,
+    ScanHome,
     OpenScan,
     SaveScan,
     CompareWithScan,

@@ -28,6 +28,14 @@ impl AtlasView {
         });
     }
 
+    pub(super) fn scan_home(&mut self, cx: &mut Context<Self>) {
+        let Some(home) = std::env::home_dir() else {
+            return self.model.problem("Your home folder is not known. Choose a folder instead.".to_string());
+        };
+        let started = self.model.scan_folder(home);
+        self.wait_for_started(started, cx);
+    }
+
     pub(super) fn open_scan(&mut self, cx: &mut Context<Self>) {
         self.ask_for_existing(Wanted::File, "Open", cx, |view, path, cx| {
             view.read_scan(path, cx, |view, saved, cx| view.show_saved(saved, cx));

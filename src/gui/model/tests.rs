@@ -31,7 +31,7 @@ fn complete(model: &mut Model, started: Option<StartedScan>) {
 }
 
 fn scanned(root: &Path) -> Model {
-    let mut model = Model::new(target(root), Filter::default());
+    let mut model = Model::new(Some(target(root)), Filter::default());
     let started = model.rescan();
     complete(&mut model, started);
     model
@@ -62,7 +62,7 @@ fn open_folder_name(model: &Model) -> String {
 #[test]
 fn a_finished_scan_is_shown() {
     let root = sample_folder();
-    let mut model = Model::new(target(root.path()), Filter::default());
+    let mut model = Model::new(Some(target(root.path())), Filter::default());
     assert_eq!(model.row_count(), 0);
     let started = model.rescan();
     assert!(model.progress().is_some());
@@ -88,7 +88,7 @@ fn a_cancelled_scan_changes_nothing_even_if_it_finishes_later() {
 #[test]
 fn a_second_scan_replaces_the_first() {
     let root = sample_folder();
-    let mut model = Model::new(target(root.path()), Filter::default());
+    let mut model = Model::new(Some(target(root.path())), Filter::default());
     let first = model.rescan().unwrap();
     let second = model.rescan().unwrap();
     assert!(!model.is_running(first.number) && model.is_running(second.number));
@@ -111,7 +111,7 @@ fn scanning_again_keeps_the_position_but_another_folder_starts_at_its_root() {
     assert_eq!(open_folder_name(&model), "large");
 
     let started = model.scan_folder(other.path().to_path_buf());
-    assert_eq!(model.root(), other.path());
+    assert_eq!(model.root().unwrap(), other.path());
     complete(&mut model, started);
     assert_eq!(row_names(&model), ["large", "note.txt"]);
 }
@@ -122,7 +122,7 @@ fn cancelling_the_scan_of_another_folder_goes_back_to_the_shown_one() {
     let mut model = scanned(root.path());
     model.scan_folder(other.path().to_path_buf()).unwrap();
     model.cancel_scan();
-    assert_eq!(model.root(), root.path());
+    assert_eq!(model.root().unwrap(), root.path());
 }
 
 #[test]
@@ -293,4 +293,18 @@ fn duplicates_are_listed_below_a_heading_and_forgotten_after_a_change() {
     let started = model.rescan();
     complete(&mut model, started);
     assert_eq!(model.row_count(), 0);
+}
+
+#[test]
+fn nothing_is_scanned_until_a_folder_is_chosen() {
+    let root = sample_folder();
+    let mut model = Model::new(None, Filter::default());
+    assert!(model.rescan().is_none());
+    assert!(model.root().is_none() && model.notice.is_none());
+
+    model.scan_folder(root.path().to_path_buf()).unwrap();
+    model.cancel_scan();
+    let started = model.rescan();
+    complete(&mut model, started);
+    assert_eq!(row_names(&model), ["large", "note.txt"]);
 }

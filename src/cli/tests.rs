@@ -19,6 +19,7 @@ fn scan_request(arguments: &[&str]) -> ScanRequest {
 fn defaults_to_the_current_folder_on_one_file_system() {
     let expected = ScanRequest {
         target: Target { root: PathBuf::from("."), filesystems: Filesystems::RootOnly },
+        start: Start::AtOnce,
         output: OutputMode::Automatic,
         folder_count: DEFAULT_FOLDER_COUNT,
         topic: Topic::Folders,
@@ -32,6 +33,7 @@ fn defaults_to_the_current_folder_on_one_file_system() {
 fn reads_every_option() {
     let expected = ScanRequest {
         target: Target { root: PathBuf::from("/data"), filesystems: Filesystems::All },
+        start: Start::AtOnce,
         output: OutputMode::Plain,
         folder_count: 5,
         topic: Topic::Folders,
@@ -141,5 +143,18 @@ fn options_that_do_not_go_together_are_errors() {
     ];
     for arguments in bad {
         assert!(parse_text(arguments).is_err(), "{arguments:?} was accepted");
+    }
+}
+
+#[test]
+fn choosing_the_folder_opens_the_window_and_names_nothing_to_scan() {
+    let request = scan_request(&["--choose-folder", "--type", "image"]);
+    assert_eq!((request.start, request.output), (Start::AfterChoosing, OutputMode::Window));
+    assert_eq!(scan_request(&["--gui", "--choose-folder"]).start, Start::AfterChoosing);
+    for other in
+        [&["/data"][..], &["--open", "scan"], &["--all-filesystems"], &["--json"], &["--save", "scan"]]
+    {
+        let arguments = [&["--choose-folder"], other].concat();
+        assert!(parse_text(&arguments).is_err(), "{arguments:?}");
     }
 }

@@ -23,6 +23,7 @@ use gpui::{
     prelude::*, px, size,
 };
 
+use crate::filter::Filter;
 use crate::snapshot::Snapshot;
 use crate::source::Session;
 use view::AtlasView;
@@ -36,9 +37,16 @@ const QUIT_KEYS: [&str; 2] = ["ctrl-q", "ctrl-w"];
 
 actions!(atlas_disk, [Quit]);
 
+/// What the window starts with.
+pub enum Content {
+    Scan(Session),
+    /// The user chooses in the window what to scan with this filter.
+    NotChosen(Filter),
+}
+
 /// Opens the window and compares with an earlier scan if there is one.
 /// Returns when the window is closed.
-pub fn run(session: Session, earlier: Option<Snapshot>) -> io::Result<()> {
+pub fn run(content: Content, earlier: Option<Snapshot>) -> io::Result<()> {
     check_display()?;
     let failure = Arc::new(Mutex::new(None));
     let reported = Arc::clone(&failure);
@@ -46,7 +54,7 @@ pub fn run(session: Session, earlier: Option<Snapshot>) -> io::Result<()> {
     gpui_platform::application().run(move |cx: &mut App| {
         quit_with_the_window(cx);
         let options = window_options(cx);
-        let window = cx.open_window(options, move |window, cx| build_view(session, earlier, window, cx));
+        let window = cx.open_window(options, move |window, cx| build_view(content, earlier, window, cx));
         cx.spawn(async move |cx| {
             if let Err(error) = window.await {
                 *reported.lock().unwrap_or_else(PoisonError::into_inner) = Some(error.to_string());
@@ -94,10 +102,10 @@ fn window_options(cx: &App) -> WindowOptions {
 }
 
 fn build_view(
-    session: Session,
+    content: Content,
     earlier: Option<Snapshot>,
     window: &mut Window,
     cx: &mut App,
 ) -> gpui::Entity<AtlasView> {
-    cx.new(|cx| AtlasView::new(session, earlier, window, cx))
+    cx.new(|cx| AtlasView::new(content, earlier, window, cx))
 }

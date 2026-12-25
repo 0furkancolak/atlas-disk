@@ -12,7 +12,7 @@ use super::prepare::{Prepared, Request};
 use crate::browser::{Browser, Movement};
 use crate::compare::Change;
 use crate::filter::Filter;
-use crate::scan::{Progress, Scan, ScanControl, ScanReport, Target};
+use crate::scan::{Filesystems, Progress, Scan, ScanControl, ScanReport, Target};
 use crate::search::Matches;
 use crate::snapshot::Snapshot;
 use crate::tree::{NodeId, ROOT};
@@ -66,8 +66,8 @@ struct Shown {
 }
 
 pub struct Model {
-    /// The target of the scan that is shown.
-    target: Target,
+    /// The target of the scan that is shown, or of the first one. Nothing until a folder is chosen.
+    target: Option<Target>,
     shown: Option<Shown>,
     /// When the shown scan was saved, if it was opened from a file.
     saved_at: Option<i64>,
@@ -86,7 +86,7 @@ pub struct Model {
 }
 
 impl Model {
-    pub fn new(target: Target, filter: Filter) -> Self {
+    pub fn new(target: Option<Target>, filter: Filter) -> Self {
         Self {
             target,
             shown: None,
@@ -131,12 +131,16 @@ impl Model {
 
     /// Everything that was scanned and how to scan it again, for saving it.
     pub fn full_scan(&self) -> Option<(Arc<ScanReport>, Target)> {
-        self.shown.as_ref().map(|shown| (Arc::clone(&shown.full), self.target.clone()))
+        Some((Arc::clone(&self.shown.as_ref()?.full), self.target.clone()?))
     }
 
     /// The folder being scanned, or else the one that is shown.
-    pub fn root(&self) -> &PathBuf {
-        self.running.as_ref().map_or(&self.target.root, |running| &running.target.root)
+    pub fn root(&self) -> Option<&PathBuf> {
+        self.current_target().map(|target| &target.root)
+    }
+
+    fn current_target(&self) -> Option<&Target> {
+        self.running.as_ref().map(|running| &running.target).or(self.target.as_ref())
     }
 
     pub fn done(&mut self, text: String) {
@@ -148,12 +152,12 @@ impl Model {
     }
 
     pub fn rescan(&mut self) -> Option<StartedScan> {
-        let target = self.running.as_ref().map_or(&self.target, |running| &running.target).clone();
-        self.start_scan(target)
+        self.start_scan(self.current_target()?.clone())
     }
 
     pub fn scan_folder(&mut self, root: PathBuf) -> Option<StartedScan> {
-        self.start_scan(Target { root, ..self.target.clone() })
+        let filesystems = self.target.as_ref().map_or(Filesystems::RootOnly, |target| target.filesystems);
+        self.start_scan(Target { root, filesystems })
     }
 
     /// Keeps what is shown and leaves a notice if the scan cannot start.
@@ -171,6 +175,8 @@ impl Model {
     pub fn watch(&mut self, target: Target, scan: Scan) -> StartedScan {
         self.cancel_scan();
         self.notice = None;
+        // So that a first scan can be repeated after it was cancelled.
+        self.target.get_or_insert_with(|| target.clone());
         self.scans_started += 1;
         let number = ScanNumber(self.scans_started);
         self.running = Some(Running { number, target, control: scan.control(), started: Instant::now() });
@@ -229,7 +235,7 @@ impl Model {
         if !is_current || prepared.filter != self.filter || !self.is_for_the_earlier_scan(&prepared) {
             return None;
         }
-        self.replace(self.target.clone(), prepared)
+        self.replace(self.target.clone()?, prepared)
     }
 
     fn is_for_the_earlier_scan(&self, prepared: &Prepared) -> bool {
@@ -255,7 +261,7 @@ impl Model {
         let (browser, old_reports) = match old {
             Some(mut old) => {
                 let old_reports = (old.full, Arc::clone(old.browser.report()), old.insights, old.changes);
-                if target == self.target {
+                if self.target.as_ref() == Some(&target) {
                     old.browser.replace_report(report);
                 } else {
                     old.browser = Browser::new(report);
@@ -265,7 +271,7 @@ impl Model {
             None => (Browser::new(report), None),
         };
         self.shown = Some(Shown { full, browser, insights, changes });
-        self.target = target;
+        self.target = Some(target);
         old_reports
     }
 

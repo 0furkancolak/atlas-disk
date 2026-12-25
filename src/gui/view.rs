@@ -19,6 +19,7 @@ use gpui::{
     MouseMoveEvent, ScrollStrategy, Task, UniformListScrollHandle, Window, div, prelude::*, px,
 };
 
+use super::Content;
 use super::chart::{self, Chart, ChartStyle, Shape};
 use super::fonts::Fonts;
 use super::keys::{self, Command, InputMode, MainModifier};
@@ -47,7 +48,7 @@ pub struct AtlasView {
 
 impl AtlasView {
     pub fn new(
-        session: Session,
+        content: Content,
         earlier: Option<Snapshot>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -57,7 +58,11 @@ impl AtlasView {
         // The colours follow the system.
         cx.observe_window_appearance(window, |_, _, cx| cx.notify()).detach();
 
-        let mut model = Model::new(session.target.clone(), session.filter);
+        let (target, filter) = match &content {
+            Content::Scan(session) => (Some(session.target.clone()), session.filter),
+            Content::NotChosen(filter) => (None, *filter),
+        };
+        let mut model = Model::new(target, filter);
         if let Some(earlier) = earlier {
             model.compare_with(earlier);
         }
@@ -72,12 +77,13 @@ impl AtlasView {
             focus,
             search_task: None,
         };
-        match session.source {
-            Source::Running(scan) => {
-                let started = view.model.watch(session.target, scan);
+        match content {
+            Content::Scan(Session { target, source: Source::Running(scan), .. }) => {
+                let started = view.model.watch(target, scan);
                 view.wait_for(started, cx);
             }
-            Source::Saved(saved) => view.show_saved(*saved, cx),
+            Content::Scan(Session { source: Source::Saved(saved), .. }) => view.show_saved(*saved, cx),
+            Content::NotChosen(_) => {}
         }
         view
     }
@@ -125,6 +131,7 @@ impl AtlasView {
                 let started = self.model.rescan();
                 self.wait_for_started(started, cx);
             }
+            Command::ScanHome => self.scan_home(cx),
             Command::ChooseFolder => self.choose_folder(cx),
             Command::OpenScan => self.open_scan(cx),
             Command::SaveScan => self.save_scan(cx),

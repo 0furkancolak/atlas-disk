@@ -10,8 +10,8 @@ use crate::scan::{Filesystems, Target};
 mod values;
 
 pub const DEFAULT_FOLDER_COUNT: usize = 20;
-const LONG_OPTIONS_WITHOUT_VALUE: [&str; 7] =
-    ["--help", "--version", "--plain", "--json", "--csv", "--gui", "--all-filesystems"];
+const LONG_OPTIONS_WITHOUT_VALUE: [&str; 8] =
+    ["--help", "--version", "--plain", "--json", "--csv", "--gui", "--choose-folder", "--all-filesystems"];
 
 pub const HELP: &str = "\
 atlas-disk: shows what takes up disk space. It only reads, it never deletes.
@@ -29,6 +29,7 @@ Output:
       --json             Print the totals and the largest folders as JSON
       --csv              Print every file and folder as CSV
       --gui              Open a window (needs a build with the 'gui' feature)
+      --choose-folder    Open the window and choose there what to scan
   -n, --count <N>        Number of printed lines, except for CSV (default: 20)
 
 Filter:
@@ -69,11 +70,19 @@ pub enum Command {
 #[derive(Debug, PartialEq, Eq)]
 pub struct ScanRequest {
     pub target: Target,
+    pub start: Start,
     pub output: OutputMode,
     pub folder_count: usize,
     pub topic: Topic,
     pub filter: Filter,
     pub files: ScanFiles,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Start {
+    AtOnce,
+    /// The window asks for the folder first.
+    AfterChoosing,
 }
 
 /// Files with saved scans.
@@ -97,6 +106,7 @@ pub enum OutputMode {
 /// What was read so far.
 struct Parsed {
     root: Option<PathBuf>,
+    start: Start,
     filesystems: Filesystems,
     output: OutputMode,
     folder_count: usize,
@@ -123,6 +133,10 @@ pub fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Command, S
             Some("--json") => parsed.set_output(OutputMode::Json)?,
             Some("--csv") => parsed.set_output(OutputMode::Csv)?,
             Some("--gui") => parsed.set_output(OutputMode::Window)?,
+            Some("--choose-folder") => {
+                parsed.set_output(OutputMode::Window)?;
+                parsed.start = Start::AfterChoosing;
+            }
             Some("-n" | "--count") => parsed.folder_count = values::count(value())?,
             Some("--show") => parsed.topic = Some(values::topic(value())?),
             Some("--min-size") => parsed.filter.min_size = values::size(value())?,
@@ -155,6 +169,7 @@ impl Parsed {
     fn new() -> Self {
         Self {
             root: None,
+            start: Start::AtOnce,
             filesystems: Filesystems::RootOnly,
             output: OutputMode::Automatic,
             folder_count: DEFAULT_FOLDER_COUNT,
@@ -193,6 +208,11 @@ impl Parsed {
 
     /// Checks the options that do not go together.
     fn finish(self) -> Result<ScanRequest, String> {
+        let names_the_scan =
+            self.files.open.is_some() || self.root.is_some() || self.filesystems == Filesystems::All;
+        if self.start == Start::AfterChoosing && names_the_scan {
+            return Err("--choose-folder takes no path, no --open and no --all-filesystems".to_string());
+        }
         if self.files.open.is_some() && (self.root.is_some() || self.filesystems == Filesystems::All) {
             return Err("--open shows a saved scan, so it takes no path and no --all-filesystems".to_string());
         }
@@ -216,6 +236,7 @@ impl Parsed {
         let asks_for_text = self.topic.is_some() || self.files.compare.is_some() || self.files.save.is_some();
         let is_automatic = self.output == OutputMode::Automatic;
         Ok(ScanRequest {
+            start: self.start,
             target: Target {
                 root: self.root.unwrap_or_else(|| PathBuf::from(".")),
                 filesystems: self.filesystems,
