@@ -28,6 +28,8 @@ pub struct Entry {
     pub kind: EntryKind,
     pub id: FileId,
     pub allocated: u64,
+    /// Last change of the contents, in seconds since 1970.
+    pub modified: i64,
 }
 
 impl Entry {
@@ -39,6 +41,7 @@ impl Entry {
             kind: kind(&metadata),
             id: file_id(&metadata),
             allocated: allocated_size(&metadata),
+            modified: metadata.mtime(),
         })
     }
 }

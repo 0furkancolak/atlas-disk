@@ -1,24 +1,27 @@
 //! The full screen interface: scan progress first, then the treemap.
 
 mod keys;
+mod screen;
 mod view;
 
 use std::io;
+use std::panic;
 use std::process;
 use std::thread;
 use std::time::{Duration, Instant};
 
 use ratatui::crossterm::cursor::Show;
-use ratatui::crossterm::event::{self, Event};
+use ratatui::crossterm::event::{self, DisableMouseCapture, EnableMouseCapture, Event, KeyEvent, MouseEvent};
 use ratatui::crossterm::execute;
 use ratatui::{DefaultTerminal, Frame};
 use signal_hook::consts::{SIGHUP, SIGINT, SIGQUIT, SIGTERM};
 use signal_hook::iterator::Signals;
 
-use crate::browser::Browser;
 use crate::plain;
 use crate::scan::{Scan, Target};
+use crate::source::{Session, Source};
 use keys::Action;
+use screen::{Request, Screen};
 
 /// Shells report a program that a signal ended as 128 plus the signal number.
 const SIGNAL_EXIT_BASE: i32 = 128;
@@ -32,35 +35,41 @@ pub enum Outcome {
     Interrupted,
 }
 
-/// Why the user left the treemap.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Request {
-    Quit,
-    Rescan,
-}
-
 enum Input {
-    Action(Action),
+    Key(KeyEvent),
+    Mouse(MouseEvent),
     /// Nothing to do, but the screen may have to be drawn again.
     Redraw,
     Nothing,
 }
 
-/// Shows a scan that was started for `target`, which is scanned again on request.
-pub fn run(target: &Target, scan: Scan) -> io::Result<Outcome> {
+pub fn run(session: Session) -> io::Result<Outcome> {
     exit_on_signals()?;
     let mut terminal = start_terminal()?;
-    let result = run_screens(&mut terminal, target, scan);
-    ratatui::try_restore()?;
+    let result = run_screens(&mut terminal, session);
+    restore_terminal()?;
 
-    let Some(browser) = result? else { return Ok(Outcome::Interrupted) };
-    plain::write_omissions(browser.report(), &mut io::stderr())?;
+    let Some(screen) = result? else { return Ok(Outcome::Interrupted) };
+    plain::write_omissions(screen.browser.report(), &mut io::stderr())?;
     Ok(Outcome::Finished)
 }
 
 fn start_terminal() -> io::Result<DefaultTerminal> {
     let _screen = io::stdout().lock();
-    ratatui::try_init()
+    let terminal = ratatui::try_init()?;
+    // The library only restores what it changed itself.
+    let restore_and_report = panic::take_hook();
+    panic::set_hook(Box::new(move |info| {
+        let _ = execute!(io::stdout(), DisableMouseCapture);
+        restore_and_report(info);
+    }));
+    execute!(io::stdout(), EnableMouseCapture)?;
+    Ok(terminal)
+}
+
+fn restore_terminal() -> io::Result<()> {
+    execute!(io::stdout(), DisableMouseCapture)?;
+    ratatui::try_restore()
 }
 
 /// Draws one frame. The lock keeps a signal from restoring the terminal halfway through.
@@ -79,7 +88,7 @@ fn exit_on_signals() -> io::Result<()> {
             // Waits for a frame that is being drawn, and lets no other one start before the exit.
             let _screen = io::stdout().lock();
             // Fails when the terminal is gone, and then there is nothing to restore.
-            let _ = ratatui::try_restore();
+            let _ = restore_terminal();
             // Normally the dropped terminal does this, but `exit` drops nothing.
             let _ = execute!(io::stdout(), Show);
             process::exit(SIGNAL_EXIT_BASE + signal);
@@ -89,72 +98,75 @@ fn exit_on_signals() -> io::Result<()> {
 }
 
 /// Returns nothing when the user left before the scan was complete.
-fn run_screens(terminal: &mut DefaultTerminal, target: &Target, scan: Scan) -> io::Result<Option<Browser>> {
+fn run_screens(terminal: &mut DefaultTerminal, session: Session) -> io::Result<Option<Screen>> {
     // The first poll starts to watch for size changes. One that came before it would go unnoticed.
     event::poll(Duration::ZERO)?;
-    if show_progress(terminal, &scan)? == Outcome::Interrupted {
-        scan.cancel();
-        return Ok(None);
+    let report = match session.source {
+        Source::Saved(report) => *report,
+        Source::Running(scan) => {
+            if show_progress(terminal, &scan)? == Outcome::Interrupted {
+                scan.cancel();
+                return Ok(None);
+            }
+            scan.finish()
+        }
+    };
+    let mut screen = Screen::new(report, session.filter);
+    while browse(terminal, &mut screen)? == Request::Rescan {
+        rescan(terminal, &session.target, &mut screen)?;
     }
-    let mut browser = Browser::new(scan.finish());
-    let mut notice = None;
-    while browse(terminal, &mut browser, notice.take())? == Request::Rescan {
-        notice = rescan(terminal, target, &mut browser)?;
-    }
-    Ok(Some(browser))
+    Ok(Some(screen))
 }
 
-/// Returns a notice if the browser keeps showing the earlier scan.
-fn rescan(
-    terminal: &mut DefaultTerminal,
-    target: &Target,
-    browser: &mut Browser,
-) -> io::Result<Option<String>> {
+/// Leaves a notice if the screen keeps showing the earlier scan.
+fn rescan(terminal: &mut DefaultTerminal, target: &Target, screen: &mut Screen) -> io::Result<()> {
     let scan = match target.scan() {
         Ok(scan) => scan,
-        Err(error) => return Ok(Some(format!("Could not scan again: {error}"))),
+        Err(error) => {
+            screen.notice = Some(format!("Could not scan again: {error}"));
+            return Ok(());
+        }
     };
     if show_progress(terminal, &scan)? == Outcome::Interrupted {
         scan.cancel();
-        return Ok(Some("Scan cancelled, this is the earlier one".to_string()));
+        screen.notice = Some("Scan cancelled, this is the earlier one".to_string());
+    } else {
+        screen.replace_report(scan.finish());
     }
-    browser.replace_report(scan.finish());
-    Ok(None)
+    Ok(())
 }
 
 fn show_progress(terminal: &mut DefaultTerminal, scan: &Scan) -> io::Result<Outcome> {
     let started = Instant::now();
     while !scan.wait(Duration::ZERO) {
         draw(terminal, |frame| view::draw_progress(frame, &scan.progress(), started.elapsed()))?;
-        if matches!(next_input()?, Input::Action(Action::Quit)) {
+        if let Input::Key(key) = next_input()?
+            && keys::action_for(key) == Some(Action::Quit)
+        {
             return Ok(Outcome::Interrupted);
         }
     }
     Ok(Outcome::Finished)
 }
 
-/// The notice disappears with the next key that does something.
-fn browse(
-    terminal: &mut DefaultTerminal,
-    browser: &mut Browser,
-    mut notice: Option<String>,
-) -> io::Result<Request> {
-    draw(terminal, |frame| view::draw_browser(frame, browser, notice.as_deref()))?;
+fn browse(terminal: &mut DefaultTerminal, screen: &mut Screen) -> io::Result<Request> {
+    draw(terminal, |frame| view::draw_screen(frame, screen))?;
     loop {
-        let input = next_input()?;
-        if matches!(input, Input::Action(_)) {
-            notice = None;
+        let action = match next_input()? {
+            Input::Key(key) => screen.action_for(key),
+            Input::Mouse(event) => keys::action_for_mouse(event),
+            Input::Redraw => {
+                draw(terminal, |frame| view::draw_screen(frame, screen))?;
+                None
+            }
+            Input::Nothing => None,
+        };
+        let Some(action) = action else { continue };
+        let area = terminal.get_frame().area();
+        if let Some(request) = screen.apply(action, area) {
+            return Ok(request);
         }
-        match input {
-            Input::Action(Action::Quit) => return Ok(Request::Quit),
-            Input::Action(Action::Rescan) => return Ok(Request::Rescan),
-            Input::Action(Action::Select(movement)) => browser.select(movement),
-            Input::Action(Action::Open) => browser.open_selected(),
-            Input::Action(Action::Leave) => browser.leave_folder(),
-            Input::Redraw => {}
-            Input::Nothing => continue,
-        }
-        draw(terminal, |frame| view::draw_browser(frame, browser, notice.as_deref()))?;
+        draw(terminal, |frame| view::draw_screen(frame, screen))?;
     }
 }
 
@@ -163,7 +175,8 @@ fn next_input() -> io::Result<Input> {
         return Ok(Input::Nothing);
     }
     Ok(match event::read()? {
-        Event::Key(key) => keys::action_for(key).map_or(Input::Nothing, Input::Action),
+        Event::Key(key) => Input::Key(key),
+        Event::Mouse(event) => Input::Mouse(event),
         Event::Resize(..) => Input::Redraw,
         _ => Input::Nothing,
     })

@@ -1,4 +1,6 @@
-//! Plain text output: the largest folders, and what the scan had to leave out.
+//! Plain text output: one topic of the scan, and what the scan had to leave out.
+
+mod topics;
 
 use std::io::{self, IsTerminal, Write};
 use std::path::Path;
@@ -6,6 +8,8 @@ use std::time::Duration;
 
 use crate::format;
 use crate::scan::{Progress, Scan, ScanReport};
+use crate::snapshot::Snapshot;
+use crate::source::Source;
 use crate::tree::ROOT;
 
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(200);
@@ -14,14 +18,39 @@ const MAX_LISTED_UNREADABLE: usize = 10;
 /// Moves to the start of the line and erases it.
 const CLEAR_LINE: &str = "\r\x1b[2K";
 
-pub fn run(scan: Scan, folder_count: usize) -> io::Result<()> {
-    let report = wait_for_report(scan)?;
-    write_largest_folders(&report, folder_count, &mut io::stdout().lock())?;
-    write_omissions(&report, &mut io::stderr())
+/// What to print.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Topic {
+    #[default]
+    Folders,
+    Files,
+    OldFiles,
+    Types,
+    Cleanup,
+    Duplicates,
 }
 
-/// Shows the progress on stderr if that is a terminal.
-pub fn wait_for_report(scan: Scan) -> io::Result<ScanReport> {
+pub fn run(report: &ScanReport, topic: Topic, count: usize) -> io::Result<()> {
+    let mut output = io::stdout().lock();
+    match topic {
+        Topic::Folders => write_largest_folders(report, count, &mut output)?,
+        _ => topics::write(report, topic, count, &mut output)?,
+    }
+    write_omissions(report, &mut io::stderr())
+}
+
+/// Prints what changed since an earlier scan of the same folder.
+pub fn run_comparison(earlier: &Snapshot, report: &ScanReport, count: usize) -> io::Result<()> {
+    topics::write_changes(earlier, report, count, &mut io::stdout().lock())?;
+    write_omissions(report, &mut io::stderr())
+}
+
+/// Shows the progress of a scan on stderr if that is a terminal.
+pub fn wait_for_report(source: Source) -> io::Result<ScanReport> {
+    let scan = match source {
+        Source::Running(scan) => scan,
+        Source::Saved(report) => return Ok(*report),
+    };
     let mut stderr = io::stderr();
     if stderr.is_terminal() {
         show_progress(&scan, &mut stderr)?;

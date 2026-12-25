@@ -54,6 +54,13 @@ pub struct UnreadableFolder {
     pub error: io::Error,
 }
 
+impl Clone for UnreadableFolder {
+    fn clone(&self) -> Self {
+        let error = io::Error::new(self.error.kind(), self.error.to_string());
+        Self { path: self.path.clone(), error }
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct ScanReport {
     pub tree: Tree,

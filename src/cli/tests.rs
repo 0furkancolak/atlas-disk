@@ -21,6 +21,9 @@ fn defaults_to_the_current_folder_on_one_file_system() {
         target: Target { root: PathBuf::from("."), filesystems: Filesystems::RootOnly },
         output: OutputMode::Automatic,
         folder_count: DEFAULT_FOLDER_COUNT,
+        topic: Topic::Folders,
+        filter: Filter::default(),
+        files: ScanFiles::default(),
     };
     assert_eq!(scan_request(&[]), expected);
 }
@@ -31,6 +34,9 @@ fn reads_every_option() {
         target: Target { root: PathBuf::from("/data"), filesystems: Filesystems::All },
         output: OutputMode::Plain,
         folder_count: 5,
+        topic: Topic::Folders,
+        filter: Filter::default(),
+        files: ScanFiles::default(),
     };
     assert_eq!(scan_request(&["--plain", "-n", "5", "/data", "--all-filesystems"]), expected);
 }
@@ -80,7 +86,7 @@ fn a_long_option_takes_its_value_after_an_equals_sign_too() {
 
 #[test]
 fn an_option_without_a_value_rejects_one() {
-    for option in ["--plain", "--json", "--gui", "--all-filesystems", "--help", "--version"] {
+    for option in ["--plain", "--json", "--csv", "--gui", "--all-filesystems", "--help", "--version"] {
         let expected = format!("option '{option}' does not take a value");
         assert_eq!(parse_text(&[&format!("{option}=yes")]), Err(expected));
     }
@@ -98,5 +104,42 @@ fn only_one_kind_of_output_can_be_chosen() {
     assert_eq!(scan_request(&["--gui", "--gui"]).output, OutputMode::Window);
     for pair in [["--plain", "--json"], ["--json", "--gui"], ["--gui", "-p"]] {
         assert!(parse_text(&pair).is_err(), "{pair:?} was accepted");
+    }
+}
+
+#[test]
+fn filters_are_combined() {
+    let request = scan_request(&["--min-size", "1M", "--older-than=30", "--type", "video", "/data"]);
+    let expected = Filter {
+        min_size: 1 << 20,
+        age: Some(AgeLimit::OlderThan(30)),
+        file_type: Some(crate::filetype::FileType::Video),
+    };
+    assert_eq!((request.filter, request.output), (expected, OutputMode::Automatic));
+}
+
+#[test]
+fn asking_for_a_text_leaves_out_the_treemap() {
+    for arguments in [["--show", "types"], ["--save", "file"], ["--compare", "file"]] {
+        assert_eq!(scan_request(&arguments).output, OutputMode::Plain, "{arguments:?}");
+    }
+    assert_eq!(scan_request(&["--open", "file"]).output, OutputMode::Automatic);
+    assert_eq!(scan_request(&["--gui", "--compare", "file"]).output, OutputMode::Window);
+}
+
+#[test]
+fn options_that_do_not_go_together_are_errors() {
+    let bad: [&[&str]; 8] = [
+        &["--open", "file", "/data"],
+        &["--open", "file", "--save", "other"],
+        &["--show", "types", "--compare", "file"],
+        &["--show", "types", "--json"],
+        &["--compare", "file", "--csv"],
+        &["--save", "file", "--gui"],
+        &["--older-than", "1", "--newer-than", "2"],
+        &["--save"],
+    ];
+    for arguments in bad {
+        assert!(parse_text(arguments).is_err(), "{arguments:?} was accepted");
     }
 }

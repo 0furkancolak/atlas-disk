@@ -22,6 +22,13 @@ pub fn size(bytes: u64) -> String {
     format!("{value:.1} {}", UNITS[unit])
 }
 
+/// A change of a size, with its sign.
+pub fn difference(bytes: i128) -> String {
+    let sign = if bytes < 0 { "-" } else { "+" };
+    let amount = u64::try_from(bytes.unsigned_abs()).unwrap_or(u64::MAX);
+    format!("{sign}{}", size(amount))
+}
+
 pub fn percent(part: u64, whole: u64) -> String {
     let share = if whole == 0 { 0.0 } else { part as f64 / whole as f64 };
     format!("{:.1}%", share * 100.0)

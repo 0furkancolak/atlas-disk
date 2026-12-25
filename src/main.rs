@@ -1,19 +1,32 @@
 mod browser;
 mod cli;
+mod compare;
+mod csv;
+mod date;
+mod duplicates;
+mod filetype;
+mod filter;
 mod format;
 #[cfg(feature = "gui")]
 mod gui;
+mod insight;
 mod json;
 mod plain;
 mod scan;
+mod search;
+mod snapshot;
+mod source;
 mod tree;
 mod treemap;
 mod ui;
 
 use std::io::{self, ErrorKind, IsTerminal};
+use std::path::Path;
 use std::process::ExitCode;
 
 use cli::{Command, OutputMode, ScanRequest};
+use snapshot::Snapshot;
+use source::{Session, Source};
 use ui::Outcome;
 
 const EXIT_USAGE: u8 = 2;
@@ -50,25 +63,71 @@ fn run(request: &ScanRequest) -> ExitCode {
         // The reader left early, as in `atlas-disk --plain | head`.
         Err(error) if error.kind() == ErrorKind::BrokenPipe => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("atlas-disk: {}: {error}", format::clean_name(request.target.root.as_os_str()));
+            eprintln!("atlas-disk: {error}");
             ExitCode::FAILURE
         }
     }
 }
 
 fn scan_and_show(request: &ScanRequest) -> io::Result<Outcome> {
-    let scan = request.target.scan()?;
+    let earlier = request.files.compare.as_deref().map(open_saved).transpose()?;
+    let session = start(request)?;
     match request.output {
-        OutputMode::Automatic if io::stdout().is_terminal() => return ui::run(&request.target, scan),
-        OutputMode::Automatic | OutputMode::Plain => plain::run(scan, request.folder_count)?,
-        OutputMode::Json => {
-            let report = plain::wait_for_report(scan)?;
-            json::write_report(&report, request.folder_count, &mut io::stdout().lock())?;
-        }
+        OutputMode::Automatic if io::stdout().is_terminal() => return ui::run(session),
         #[cfg(feature = "gui")]
-        OutputMode::Window => gui::run(&request.target, scan)?,
+        OutputMode::Window => gui::run(session, earlier)?,
         #[cfg(not(feature = "gui"))]
         OutputMode::Window => return Err(io::Error::other(NO_WINDOW)),
+        OutputMode::Automatic | OutputMode::Plain | OutputMode::Json | OutputMode::Csv => {
+            print(request, session, earlier)?;
+        }
     }
     Ok(Outcome::Finished)
+}
+
+fn start(request: &ScanRequest) -> io::Result<Session> {
+    let (target, source) = match &request.files.open {
+        Some(path) => {
+            let saved = open_saved(path)?;
+            (saved.target, Source::Saved(Box::new(saved.report)))
+        }
+        None => (request.target.clone(), scan(request)?),
+    };
+    Ok(Session { target, source, filter: request.filter })
+}
+
+fn scan(request: &ScanRequest) -> io::Result<Source> {
+    let scan = request.target.scan().map_err(|error| about(&request.target.root, &error))?;
+    Ok(Source::Running(scan))
+}
+
+fn open_saved(path: &Path) -> io::Result<Snapshot> {
+    snapshot::open(path).map_err(|error| about(path, &error))
+}
+
+fn about(path: &Path, error: &io::Error) -> io::Error {
+    io::Error::new(error.kind(), format!("{}: {error}", format::clean_name(path.as_os_str())))
+}
+
+fn print(request: &ScanRequest, session: Session, earlier: Option<Snapshot>) -> io::Result<()> {
+    let mut report = plain::wait_for_report(session.source)?;
+    if let Some(path) = &request.files.save {
+        // The whole scan, so that any filter can be used after opening it.
+        snapshot::save(path, &session.target, &report, date::now()).map_err(|error| about(path, &error))?;
+        eprintln!("Saved the scan to {}", format::clean_name(path.as_os_str()));
+    }
+    if session.filter.is_active() {
+        report = session.filter.apply(&report, date::now());
+    }
+    match (request.output, earlier) {
+        (OutputMode::Json, _) => json::write_report(&report, request.folder_count, &mut io::stdout().lock()),
+        (OutputMode::Csv, _) => csv::write_report(&report, &mut io::BufWriter::new(io::stdout().lock())),
+        (_, Some(mut earlier)) => {
+            if session.filter.is_active() {
+                earlier.report = session.filter.apply(&earlier.report, date::now());
+            }
+            plain::run_comparison(&earlier, &report, request.folder_count)
+        }
+        (_, None) => plain::run(&report, request.topic, request.folder_count),
+    }
 }

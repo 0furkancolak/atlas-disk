@@ -37,3 +37,10 @@ fn names_lose_escape_sequences_and_line_breaks() {
     assert_eq!(clean_name(OsStr::from_bytes(b"x\xff")), "x\u{fffd}");
     assert_eq!(clean_name(OsStr::new("şarkı 🎵")), "şarkı 🎵");
 }
+
+#[test]
+fn differences_have_a_sign() {
+    assert_eq!(difference(2048), "+2.0 KiB");
+    assert_eq!(difference(-5), "-5 B");
+    assert_eq!(difference(0), "+0 B");
+}

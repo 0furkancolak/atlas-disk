@@ -1,7 +1,7 @@
 //! Draws the open folder as a treemap.
 
 use ratatui::Frame;
-use ratatui::layout::Rect;
+use ratatui::layout::{Position, Rect};
 use ratatui::style::{Color, Style};
 use ratatui::text::Line;
 use ratatui::widgets::Block;
@@ -28,8 +28,7 @@ const TILE_COLORS: [Color; 7] = [
 
 pub fn draw(frame: &mut Frame, area: Rect, browser: &Browser) {
     let entries = browser.entries();
-    let sizes: Vec<u64> = entries.iter().map(|&entry| browser.node(entry).size).collect();
-    for (position, cells) in cell_layout(&sizes, area).into_iter().enumerate() {
+    for (position, cells) in cell_layout(&entry_sizes(browser), area).into_iter().enumerate() {
         if cells.is_empty() {
             continue;
         }
@@ -40,6 +39,15 @@ pub fn draw(frame: &mut Frame, area: Rect, browser: &Browser) {
             frame.render_widget(Line::from(text), row);
         }
     }
+}
+
+/// The position in the list of the entry whose tile is there.
+pub fn entry_at(browser: &Browser, area: Rect, position: Position) -> Option<usize> {
+    cell_layout(&entry_sizes(browser), area).iter().position(|cells| cells.contains(position))
+}
+
+fn entry_sizes(browser: &Browser) -> Vec<u64> {
+    browser.entries().iter().map(|&entry| browser.node(entry).size).collect()
 }
 
 /// The name, and the size if it fits: "17." instead of "17.7 MiB" would be misread.

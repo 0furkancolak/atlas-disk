@@ -5,8 +5,15 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 /// Position of a node in its tree. Parents always come before their children.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct NodeId(usize);
+
+impl NodeId {
+    /// Position in a list that has one element per node.
+    pub fn index(self) -> usize {
+        self.0
+    }
+}
 
 pub const ROOT: NodeId = NodeId(0);
 
@@ -25,6 +32,8 @@ pub struct Node {
     pub kind: NodeKind,
     /// Allocated bytes. For folders this includes the contents once `add_up_sizes` has run.
     pub size: u64,
+    /// Last change of the contents, in seconds since 1970.
+    pub modified: i64,
     pub parent: Option<NodeId>,
     pub children: Vec<NodeId>,
 }
@@ -37,17 +46,43 @@ pub struct Tree {
 impl Tree {
     /// The root carries its full path as its name.
     pub fn new(root_path: OsString, root_size: u64) -> Self {
-        let kind = NodeKind::Folder;
-        Self {
-            nodes: vec![Node { name: root_path, kind, size: root_size, parent: None, children: Vec::new() }],
-        }
+        let root = Node {
+            name: root_path,
+            kind: NodeKind::Folder,
+            size: root_size,
+            modified: 0,
+            parent: None,
+            children: Vec::new(),
+        };
+        Self { nodes: vec![root] }
     }
 
     pub fn add(&mut self, parent: NodeId, name: OsString, kind: NodeKind, size: u64) -> NodeId {
         let id = NodeId(self.nodes.len());
-        self.nodes.push(Node { name, kind, size, parent: Some(parent), children: Vec::new() });
+        let children = Vec::new();
+        self.nodes.push(Node { name, kind, size, modified: 0, parent: Some(parent), children });
         self.nodes[parent.0].children.push(id);
         id
+    }
+
+    pub fn set_modified(&mut self, id: NodeId, modified: i64) {
+        self.nodes[id.0].modified = modified;
+    }
+
+    pub fn len(&self) -> usize {
+        self.nodes.len()
+    }
+
+    /// The node at a position that was read from a file.
+    pub fn id_at(&self, index: usize) -> Option<NodeId> {
+        (index < self.nodes.len()).then_some(NodeId(index))
+    }
+
+    /// The size without the contents, after `add_up_sizes`.
+    pub fn own_size(&self, id: NodeId) -> u64 {
+        let node = self.node(id);
+        let contents = node.children.iter().map(|&child| self.node(child).size);
+        contents.fold(node.size, u64::saturating_sub)
     }
 
     pub fn node(&self, id: NodeId) -> &Node {
@@ -71,9 +106,13 @@ impl Tree {
     }
 
     /// Every node except the root.
-    #[cfg(feature = "gui")]
     pub fn below_root(&self) -> impl Iterator<Item = (NodeId, &Node)> {
-        self.nodes.iter().enumerate().skip(1).map(|(index, node)| (NodeId(index), node))
+        self.nodes().skip(1)
+    }
+
+    /// Every node, parents before their children.
+    pub fn nodes(&self) -> impl DoubleEndedIterator<Item = (NodeId, &Node)> + ExactSizeIterator {
+        self.nodes.iter().enumerate().map(|(index, node)| (NodeId(index), node))
     }
 
     /// Adds the size of every node to its parents and puts the largest children first.

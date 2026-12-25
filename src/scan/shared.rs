@@ -2,6 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs::Metadata;
+use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
@@ -42,7 +43,8 @@ impl Shared {
     pub fn new(root: PathBuf, metadata: &Metadata, filesystems: Filesystems) -> Self {
         let id = entry::file_id(metadata);
         let size = entry::allocated_size(metadata);
-        let tree = Tree::new(root.clone().into_os_string(), size);
+        let mut tree = Tree::new(root.clone().into_os_string(), size);
+        tree.set_modified(ROOT, metadata.mtime());
         let state = State {
             waiting: vec![FolderJob { path: root, node: ROOT }],
             unfinished: 1,
@@ -153,6 +155,7 @@ impl State {
         }
         let path = job.path.join(&entry.name);
         let node = self.report.tree.add(job.node, entry.name, NodeKind::Folder, entry.allocated);
+        self.report.tree.set_modified(node, entry.modified);
         self.report.folders += 1;
         self.bytes = self.bytes.saturating_add(entry.allocated);
         self.waiting.push(FolderJob { path, node });
@@ -162,7 +165,9 @@ impl State {
     fn add_file(&mut self, job: &FolderJob, entry: Entry) -> NodeId {
         self.report.files += 1;
         self.bytes = self.bytes.saturating_add(entry.allocated);
-        self.report.tree.add(job.node, entry.name, NodeKind::File, entry.allocated)
+        let node = self.report.tree.add(job.node, entry.name, NodeKind::File, entry.allocated);
+        self.report.tree.set_modified(node, entry.modified);
+        node
     }
 
     /// The link with the smallest path carries the size, so that every scan gives the same result.

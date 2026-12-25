@@ -195,3 +195,46 @@ fn the_window_needs_a_display() {
     assert_eq!((code, stdout.as_str()), (Some(1), ""));
     assert!(stderr.contains("no display"), "{stderr}");
 }
+
+#[test]
+fn a_saved_scan_can_be_opened_and_compared() {
+    let (root, saved) = (sample_folder(), TempDir::new().unwrap());
+    let file = saved.path().join("scan");
+    let (code, first, stderr) = run(atlas_disk().arg("--save").arg(&file).arg(root.path()));
+    assert_eq!(code, Some(0), "{stderr}");
+    assert!(stderr.contains("Saved the scan"), "{stderr}");
+
+    write_file(root.path().join("small/grown"), 5_000_000);
+    let (_, opened, _) = run(atlas_disk().arg("--open").arg(&file));
+    assert_eq!(opened, first);
+    let (code, changes, _) = run(atlas_disk().arg("--compare").arg(&file).arg(root.path()));
+    assert_eq!(code, Some(0));
+    assert!(changes.contains("1 grew or are new, 0 shrank"), "{changes}");
+    assert!(changes.contains("small/grown"), "{changes}");
+
+    let (code, _, stderr) = run(atlas_disk().arg("--save").arg(&file).arg(root.path()));
+    assert_eq!(code, Some(1));
+    assert!(stderr.contains("File exists"), "{stderr}");
+}
+
+#[test]
+fn a_filter_limits_every_output() {
+    let root = sample_folder();
+    write_file(root.path().join("small/film.mp4"), 200_000);
+    let filtered = |options: &[&str]| run(atlas_disk().args(options).arg(root.path())).1;
+    let types = filtered(&["--show", "types", "--type", "video"]);
+    assert!(types.contains("Video") && types.lines().count() == 1, "{types}");
+    let csv = filtered(&["--csv", "--min-size", "1M"]);
+    assert_eq!(csv.lines().filter(|line| line.contains(",file,")).count(), 1, "{csv}");
+}
+
+#[test]
+fn duplicates_are_listed_and_left_alone() {
+    let root = sample_folder();
+    fs::copy(root.path().join("large/nested/data"), root.path().join("small/copy")).unwrap();
+    let (code, stdout, _) = run(atlas_disk().args(["--show", "duplicates"]).arg(root.path()));
+    assert_eq!(code, Some(0));
+    assert!(stdout.contains("1 group"), "{stdout}");
+    assert!(stdout.contains("large/nested/data") && stdout.contains("small/copy"), "{stdout}");
+    assert!(root.path().join("small/copy").exists());
+}

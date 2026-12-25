@@ -39,6 +39,19 @@ fn adds_up_allocated_sizes_of_nested_folders() {
 }
 
 #[test]
+fn files_carry_the_time_of_their_last_change() {
+    let root = TempDir::new().unwrap();
+    let path = root.path().join("old");
+    write_file(path.clone(), 1);
+    let changed = std::time::UNIX_EPOCH + Duration::from_secs(1_000_000);
+    fs::File::options().write(true).open(path).unwrap().set_modified(changed).unwrap();
+
+    let report = scan(root.path());
+    let file = report.tree.node(ROOT).children[0];
+    assert_eq!(report.tree.node(file).modified, 1_000_000);
+}
+
+#[test]
 fn sparse_files_count_by_allocated_size() {
     const APPARENT_SIZE: u64 = 1 << 30;
     let root = TempDir::new().unwrap();
@@ -123,7 +136,7 @@ fn shared_for(root: &Path, filesystems: Filesystems) -> Shared {
 fn entry_on_device(root: &Path, device_offset: u64) -> Entry {
     let metadata = fs::symlink_metadata(root).unwrap();
     let id = entry::FileId { device: metadata.dev() + device_offset, inode: u64::MAX };
-    Entry { name: "mounted".into(), kind: EntryKind::Folder, id, allocated: 4096 }
+    Entry { name: "mounted".into(), kind: EntryKind::Folder, id, allocated: 4096, modified: 0 }
 }
 
 #[test]

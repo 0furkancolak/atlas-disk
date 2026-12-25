@@ -16,6 +16,7 @@ const HIDE_CURSOR: &str = "\x1b[?25l";
 const SHOW_CURSOR: &str = "\x1b[?25h";
 /// Shells report a program that a signal ended as 128 plus the signal number.
 const SIGNAL_EXIT_BASE: i32 = 128;
+const STOP_MOUSE: &str = "\x1b[?1000l";
 const LEAVE_FULL_SCREEN: &str = "\x1b[?1049l";
 
 /// The names share no letters: the program only sends screen cells that changed,
@@ -68,6 +69,7 @@ fn a_termination_signal_restores_the_terminal_and_the_cursor() {
         let (code, output) = session.finish();
         assert_eq!(code, Some(SIGNAL_EXIT_BASE + signal.as_raw()), "{signal:?}");
         assert!(output.contains(LEAVE_FULL_SCREEN), "{signal:?}");
+        assert!(output.contains(STOP_MOUSE), "{signal:?} left the mouse to the program");
         assert!(output.rfind(SHOW_CURSOR) > output.rfind(HIDE_CURSOR), "{signal:?} left the cursor hidden");
     }
 }
@@ -100,6 +102,25 @@ fn r_scans_again_and_reports_a_folder_that_is_gone() {
     fs::remove_dir_all(root.path()).unwrap();
     session.send("r");
     session.wait_for("Could not scan again");
+    session.send("q");
+    assert_eq!(session.finish().0, Some(0));
+}
+
+#[test]
+fn searches_and_reacts_to_the_mouse() {
+    let root = sample_folder();
+    let mut session = Session::start(root.path());
+    session.wait_for("zzzzz");
+    session.send("/www");
+    session.wait_for("1 match");
+    session.send(ENTER);
+    session.wait_for("wwwww");
+    // The right button goes back.
+    session.send("\x1b[<2;5;5M");
+    session.wait_for("zzzzz");
+    // The first row of the list is the folder, which is selected already.
+    session.send("\x1b[<0;80;3M");
+    session.wait_for("wwwww");
     session.send("q");
     assert_eq!(session.finish().0, Some(0));
 }
