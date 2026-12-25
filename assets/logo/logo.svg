@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#137c86"/>
+      <stop offset="1" stop-color="#04303f"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#sea)"/>
+  <!-- An island with a bay in the south-east and an islet. One contour line stands above the other. -->
+  <path fill="#2bb5ac" d="M430 212C520 176 600 206 654 256C704 302 790 306 818 384C846 462 800 540 726 552C652 564 618 596 612 664C604 752 536 818 440 806C330 792 296 716 262 640C228 566 176 510 206 416C236 322 330 252 430 212Z"/>
+  <path fill="#8fdcc0" d="M448 288C516 262 570 288 610 330C652 374 728 372 742 420C756 470 706 486 650 494C572 506 544 556 536 630C528 704 490 740 436 728C370 714 360 652 332 590C306 532 262 492 284 424C308 352 376 316 448 288Z"/>
+  <path fill="#f6e3ae" d="M458 366C506 350 540 376 566 408C590 438 580 462 540 482C492 506 482 548 470 598C462 632 434 636 418 604C404 576 398 548 380 516C360 480 348 456 366 424C384 392 420 378 458 366Z"/>
+  <circle cx="742" cy="708" r="62" fill="#2bb5ac"/>
+  <circle cx="742" cy="708" r="30" fill="#8fdcc0"/>
+  <circle cx="452" cy="450" r="50" fill="#ef7d4f"/>
+</svg>
