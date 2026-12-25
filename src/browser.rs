@@ -42,8 +42,8 @@ pub struct Browser {
 }
 
 impl Browser {
-    pub fn new(report: ScanReport) -> Self {
-        Self { report: Arc::new(report), folder: ROOT, selected: 0 }
+    pub fn new(report: impl Into<Arc<ScanReport>>) -> Self {
+        Self { report: report.into(), folder: ROOT, selected: 0 }
     }
 
     pub fn report(&self) -> &Arc<ScanReport> {
@@ -111,7 +111,7 @@ impl Browser {
 
     /// Takes over a newer scan of the same root and stays as close to the current position as
     /// the folders that still exist allow.
-    pub fn replace_report(&mut self, report: ScanReport) {
+    pub fn replace_report(&mut self, report: impl Into<Arc<ScanReport>>) {
         let folder_names = self.names_from_root(self.folder);
         let selected_name = self.selected_entry().map(|entry| self.node(entry).name.clone());
 

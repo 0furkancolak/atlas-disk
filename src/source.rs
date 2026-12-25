@@ -1,12 +1,13 @@
 //! Where the shown scan comes from, and what the user wants to see of it.
 
 use crate::filter::Filter;
-use crate::scan::{Scan, ScanReport, Target};
+use crate::scan::{Scan, Target};
+use crate::snapshot::Snapshot;
 
 pub enum Source {
     Running(Scan),
     /// Opened from a file.
-    Saved(Box<ScanReport>),
+    Saved(Box<Snapshot>),
 }
 
 /// Everything an interface needs to start.

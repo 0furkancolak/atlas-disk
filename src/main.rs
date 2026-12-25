@@ -16,6 +16,8 @@ mod scan;
 mod search;
 mod snapshot;
 mod source;
+#[cfg(feature = "gui")]
+mod sunburst;
 mod tree;
 mod treemap;
 mod ui;
@@ -89,7 +91,7 @@ fn start(request: &ScanRequest) -> io::Result<Session> {
     let (target, source) = match &request.files.open {
         Some(path) => {
             let saved = open_saved(path)?;
-            (saved.target, Source::Saved(Box::new(saved.report)))
+            (saved.target.clone(), Source::Saved(Box::new(saved)))
         }
         None => (request.target.clone(), scan(request)?),
     };

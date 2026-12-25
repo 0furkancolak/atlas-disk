@@ -1,59 +1,44 @@
 //! The contents of the window and what happens on clicks and keys.
 
-use std::path::PathBuf;
+mod center;
+mod dialogs;
+mod dock;
+mod filter_panel;
+mod jobs;
+mod panels;
+mod plate;
+mod rail;
+mod space;
+mod status;
+mod top;
+
 use std::sync::Arc;
-use std::time::Duration;
 
 use gpui::{
-    App, ClickEvent, Context, Div, FocusHandle, KeyDownEvent, MouseDownEvent, MouseExitEvent, MouseMoveEvent,
-    PathPromptOptions, ScrollStrategy, Task, UniformListScrollHandle, Window, div, prelude::*, px,
+    App, ClickEvent, Context, Div, FocusHandle, KeyDownEvent, MouseButton, MouseDownEvent, MouseExitEvent,
+    MouseMoveEvent, ScrollStrategy, Task, UniformListScrollHandle, Window, div, prelude::*, px,
 };
 
-mod details;
-mod footer;
-mod list;
-mod map_area;
-mod toolbar;
-
+use super::chart::{self, Chart, ChartStyle, Shape};
 use super::fonts::Fonts;
 use super::keys::{self, Command, InputMode, MainModifier};
-use super::map::Map;
-use super::model::{Model, StartedScan};
+use super::model::Model;
+use super::palette::ColorMode;
 use super::theme::{Theme, ThemeChoice};
 use super::widgets::BODY_SIZE;
-use super::{reveal, search};
-use crate::scan::{Scan, Target};
+use crate::date;
+use crate::snapshot::Snapshot;
+use crate::source::{Session, Source};
 use crate::tree::{NodeId, NodeKind};
-
-/// How often the numbers of a running scan are updated.
-const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
-
-/// Narrower windows show the list only while searching.
-const MIN_WIDE_WIDTH: f32 = 860.;
-/// Lower windows describe the selection in one line, or not at all.
-const MIN_TALL_HEIGHT: f32 = 600.;
-const MIN_MEDIUM_HEIGHT: f32 = 400.;
-
-/// How much fits into the window next to each other.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum WidthClass {
-    Narrow,
-    Wide,
-}
-
-/// How much fits into the window on top of each other.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum HeightClass {
-    Low,
-    Medium,
-    Tall,
-}
+use space::{EDGE, GAP, Space};
 
 pub struct AtlasView {
     model: Model,
     theme_choice: ThemeChoice,
     fonts: Fonts,
-    map: Map,
+    shape: Shape,
+    color_mode: ColorMode,
+    chart: Chart,
     list_scroll: UniformListScrollHandle,
     focus: FocusHandle,
     /// Replacing it drops the search for an earlier text.
@@ -61,56 +46,40 @@ pub struct AtlasView {
 }
 
 impl AtlasView {
-    pub fn new(target: Target, scan: Scan, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        session: Session,
+        earlier: Option<Snapshot>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let focus = cx.focus_handle();
         focus.focus(window, cx);
         // The colours follow the system.
         cx.observe_window_appearance(window, |_, _, cx| cx.notify()).detach();
 
-        let mut model = Model::new(target.clone());
-        let started = model.watch(target, scan);
+        let mut model = Model::new(session.target.clone(), session.filter);
+        if let Some(earlier) = earlier {
+            model.compare_with(earlier);
+        }
         let mut view = Self {
             model,
             theme_choice: ThemeChoice::default(),
             fonts: Fonts::choose(&cx.text_system().all_font_names()),
-            map: Map::default(),
+            shape: Shape::default(),
+            color_mode: ColorMode::default(),
+            chart: Chart::default(),
             list_scroll: UniformListScrollHandle::new(),
             focus,
             search_task: None,
         };
-        view.wait_for(started, cx);
-        view
-    }
-
-    fn wait_for(&mut self, started: StartedScan, cx: &mut Context<Self>) {
-        let StartedScan { number, scan } = started;
-        let control = scan.control();
-        let finished = cx.background_executor().spawn(async move {
-            let report = scan.finish();
-            // A cancelled report is freed here, because that takes long for many files.
-            (!control.is_cancelled()).then_some(report)
-        });
-        cx.spawn(async move |view, cx| {
-            let Some(report) = finished.await else { return };
-            let _ = view.update(cx, |view, cx| {
-                let old = view.model.finish_scan(number, report);
-                view.map.clear();
-                cx.background_executor().spawn(async move { drop(old) }).detach();
-                view.after_change(cx);
-                view.search_again(cx);
-            });
-        })
-        .detach();
-        cx.spawn(async move |view, cx| {
-            let update = |view: &mut Self, cx: &mut Context<Self>| {
-                cx.notify();
-                view.model.is_running(number)
-            };
-            while view.update(cx, update).unwrap_or(false) {
-                cx.background_executor().timer(PROGRESS_INTERVAL).await;
+        match session.source {
+            Source::Running(scan) => {
+                let started = view.model.watch(session.target, scan);
+                view.wait_for(started, cx);
             }
-        })
-        .detach();
+            Source::Saved(saved) => view.show_saved(*saved, cx),
+        }
+        view
     }
 
     /// Draws again and keeps the selected row visible.
@@ -157,11 +126,27 @@ impl AtlasView {
                 self.wait_for_started(started, cx);
             }
             Command::ChooseFolder => self.choose_folder(cx),
+            Command::OpenScan => self.open_scan(cx),
+            Command::SaveScan => self.save_scan(cx),
+            Command::CompareWithScan => self.choose_earlier_scan(cx),
+            Command::StopComparing => self.model.stop_comparing(),
+            Command::ExportCsv => self.export_csv(cx),
             Command::Reveal => self.reveal_selected(cx),
+            Command::TogglePanel(panel) => self.model.toggle_panel(panel),
+            Command::ToggleShape => self.shape = self.shape.next(),
+            Command::NextColorMode => self.color_mode = self.color_mode.next(),
             Command::ChangeTheme => self.theme_choice = self.theme_choice.next(),
+            Command::SetFilter(filter) => {
+                if self.model.set_filter(filter) {
+                    self.prepare_again(cx);
+                }
+            }
+            Command::FindDuplicates => self.find_duplicates(cx),
+            Command::StopFindingDuplicates => self.model.duplicates.reset(),
+            Command::DismissNotice => self.model.notice = None,
             Command::StartSearch => self.model.start_search(),
-            Command::Cancel if self.model.input_mode() == InputMode::Search => self.model.end_search(),
-            Command::Cancel | Command::CancelScan => self.model.cancel_scan(),
+            Command::Cancel => self.cancel(),
+            Command::CancelScan => self.model.cancel_scan(),
             Command::Type(text) => self.type_text(&text, cx),
             Command::DeleteCharacter => {
                 self.model.delete_character();
@@ -175,9 +160,13 @@ impl AtlasView {
         self.after_change(cx);
     }
 
-    fn wait_for_started(&mut self, started: Option<StartedScan>, cx: &mut Context<Self>) {
-        if let Some(started) = started {
-            self.wait_for(started, cx);
+    fn cancel(&mut self) {
+        if self.model.input_mode() == InputMode::Search {
+            self.model.end_search();
+        } else if self.model.progress().is_some() {
+            self.model.cancel_scan();
+        } else {
+            self.model.close_panel();
         }
     }
 
@@ -186,75 +175,15 @@ impl AtlasView {
         self.search_again(cx);
     }
 
-    /// Searches in the background, because a tree can hold millions of names.
-    fn search_again(&mut self, cx: &mut Context<Self>) {
-        let (Some(browser), Some(text)) = (self.model.browser(), self.model.search_text()) else { return };
-        let (report, text) = (Arc::clone(browser.report()), text.to_string());
-        let (searched_report, searched_text) = (Arc::clone(&report), text.clone());
-        let matches = cx
-            .background_executor()
-            .spawn(async move { search::find(&searched_report.tree, &searched_text) });
-        self.search_task = Some(cx.spawn(async move |view, cx| {
-            let matches = matches.await;
-            let _ = view.update(cx, |view, cx| {
-                view.model.set_matches(&report, &text, matches);
-                view.after_change(cx);
-            });
-        }));
+    fn on_chart_move(&mut self, event: &MouseMoveEvent, _: &mut Window, cx: &mut Context<Self>) {
+        let hovered = match self.chart.target_at(event.position) {
+            Some(chart::Target::Entry(node)) => Some(node),
+            Some(chart::Target::Center) | None => None,
+        };
+        self.set_hovered(hovered, cx);
     }
 
-    fn choose_folder(&mut self, cx: &mut Context<Self>) {
-        let answer = cx.prompt_for_paths(PathPromptOptions {
-            files: false,
-            directories: true,
-            multiple: false,
-            prompt: Some("Scan".into()),
-        });
-        cx.spawn(async move |view, cx| {
-            // The dialog went away without an answer.
-            let Ok(answer) = answer.await else { return };
-            let _ = view.update(cx, |view, cx| {
-                match answer {
-                    Ok(paths) => view.scan_first(paths.unwrap_or_default(), cx),
-                    Err(error) => {
-                        view.model.notice = Some(format!("Could not open the folder dialog: {error}"));
-                    }
-                }
-                cx.notify();
-            });
-        })
-        .detach();
-    }
-
-    /// The dialog returns no path when it is cancelled.
-    fn scan_first(&mut self, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
-        if let Some(root) = paths.into_iter().next() {
-            let started = self.model.scan_folder(root);
-            self.wait_for_started(started, cx);
-        }
-    }
-
-    fn reveal_selected(&mut self, cx: &mut Context<Self>) {
-        let Some(browser) = self.model.browser() else { return };
-        let node = self.model.selected_node().unwrap_or(browser.folder());
-        let path = browser.report().tree.path(node);
-        let result = cx.background_executor().spawn(async move { reveal::reveal(&path) });
-        cx.spawn(async move |view, cx| {
-            if let Err(error) = result.await {
-                let _ = view.update(cx, |view, cx| {
-                    view.model.notice = Some(format!("Could not open the file manager: {error}"));
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
-    }
-
-    fn on_map_move(&mut self, event: &MouseMoveEvent, _: &mut Window, cx: &mut Context<Self>) {
-        self.set_hovered(self.map.node_at(event.position), cx);
-    }
-
-    fn on_map_exit(&mut self, _: &MouseExitEvent, _: &mut Window, cx: &mut Context<Self>) {
+    fn on_chart_exit(&mut self, _: &MouseExitEvent, _: &mut Window, cx: &mut Context<Self>) {
         self.set_hovered(None, cx);
     }
 
@@ -266,14 +195,19 @@ impl AtlasView {
     }
 
     /// Opens the folder under the mouse. A file is selected in its own folder.
-    fn on_map_click(&mut self, event: &MouseDownEvent, _: &mut Window, cx: &mut Context<Self>) {
-        let (Some(node), Some(browser)) = (self.map.node_at(event.position), self.model.browser()) else {
+    /// The middle of the rings goes back to the parent.
+    fn on_chart_click(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus.focus(window, cx);
+        let (Some(target), Some(browser)) = (self.chart.target_at(event.position), self.model.browser())
+        else {
             return;
         };
-        if browser.node(node).kind == NodeKind::Folder {
-            self.model.open_folder(node);
-        } else {
-            self.model.show(node);
+        match target {
+            chart::Target::Center => self.model.leave_folder(),
+            chart::Target::Entry(node) if browser.node(node).kind == NodeKind::Folder => {
+                self.model.open_folder(node);
+            }
+            chart::Target::Entry(node) => self.model.show(node),
         }
         self.model.hovered = None;
         self.after_change(cx);
@@ -283,6 +217,8 @@ impl AtlasView {
         self.model.select_row(row);
         if event.click_count() > 1 {
             self.model.open_selected();
+        } else if let Some(node) = self.model.selected_node() {
+            self.model.locate(node);
         }
         self.after_change(cx);
     }
@@ -307,78 +243,83 @@ fn on_click(
     })
 }
 
-impl WidthClass {
-    fn of(window: &Window) -> Self {
-        if window.viewport_size().width >= px(MIN_WIDE_WIDTH) { Self::Wide } else { Self::Narrow }
-    }
-}
-
-impl HeightClass {
-    fn of(window: &Window) -> Self {
-        match window.viewport_size().height {
-            height if height >= px(MIN_TALL_HEIGHT) => Self::Tall,
-            height if height >= px(MIN_MEDIUM_HEIGHT) => Self::Medium,
-            _ => Self::Low,
-        }
-    }
-}
-
 impl Render for AtlasView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = self.theme(window);
-        let (width, height) = (WidthClass::of(window), HeightClass::of(window));
+        let space =
+            Space::new(window.viewport_size(), self.shape, self.shows_panel(), self.has_lasting_notes());
         div()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
             .size_full()
-            .flex()
-            .flex_col()
-            .bg(theme.background)
+            .relative()
+            .overflow_hidden()
+            .bg(theme.water)
             .font_family(theme.fonts.text)
             .text_color(theme.text)
             .text_size(BODY_SIZE)
-            .child(self.toolbar(width, &theme, cx))
-            .child(self.path_bar(&theme, cx))
-            .child(self.body(width, height, &theme, cx))
-            .child(self.footer(&theme))
+            .child(self.chart_layer(&space, &theme, cx))
+            .children(self.center(&space, &theme, cx))
+            .child(self.top(&space, &theme, cx))
+            .child(self.side(&space, &theme, cx))
+            .children(self.plates(&space, &theme, cx))
+            .child(self.bottom(&space, &theme, cx))
     }
 }
 
 impl AtlasView {
-    fn body(&self, width: WidthClass, height: HeightClass, theme: &Theme, cx: &Context<Self>) -> Div {
-        let body = div().flex_1().min_h_0().flex().gap(px(12.)).px(px(16.));
-        // Also before the first result and in empty folders.
-        if self.model.rows().is_empty() && self.model.matches().is_none() {
-            return body.child(self.map_card(theme, cx));
-        }
-        let is_searching = self.model.matches().is_some();
-        match width {
-            WidthClass::Wide => body.child(self.map_card(theme, cx)).child(
-                column()
-                    .w(px(340.))
-                    .flex_none()
-                    .child(self.list_card(theme, cx))
-                    .children(self.details(height, theme, cx)),
-            ),
-            WidthClass::Narrow => body.child(
-                column()
-                    .flex_1()
-                    .min_w_0()
-                    .when(is_searching, |column| column.child(self.list_card(theme, cx)))
-                    .when(!is_searching, |column| column.child(self.map_card(theme, cx)))
-                    .children(self.details(height.at_most_medium(), theme, cx)),
-            ),
-        }
+    /// Matches of a search need the panel, whether it was open or not.
+    fn shows_panel(&self) -> bool {
+        self.model.panel().is_some() || self.model.matches().is_some()
     }
-}
 
-impl HeightClass {
-    /// The full details need a column of their own.
-    fn at_most_medium(self) -> Self {
-        if self == Self::Tall { Self::Medium } else { self }
+    fn chart_layer(&self, space: &Space, theme: &Theme, cx: &Context<Self>) -> Div {
+        let style = ChartStyle {
+            shape: self.shape,
+            color_mode: self.color_mode,
+            theme: *theme,
+            margins: space.margins,
+            selected: self.model.selected_node(),
+            hovered: self.model.hovered,
+            now: date::now(),
+            pulse: self.model.progress().map(|(_, elapsed)| elapsed),
+        };
+        let insights = self.model.insights().map(Arc::clone);
+        div()
+            .absolute()
+            .inset_0()
+            .on_mouse_move(cx.listener(Self::on_chart_move))
+            .on_mouse_exit(cx.listener(Self::on_chart_exit))
+            .on_mouse_down(MouseButton::Left, cx.listener(Self::on_chart_click))
+            .child(self.chart.element(self.model.browser(), insights, style))
     }
-}
 
-fn column() -> Div {
-    div().h_full().flex().flex_col().gap(px(12.))
+    /// The buttons at the left edge and the panel that they open.
+    fn side(&self, space: &Space, theme: &Theme, cx: &Context<Self>) -> Div {
+        div()
+            .absolute()
+            .left(EDGE)
+            .top(space.side_top())
+            .bottom(space.side_bottom())
+            .when(space.is_narrow(), |side| side.right(EDGE))
+            .flex()
+            .items_start()
+            .gap(GAP)
+            .child(self.rail(theme, cx))
+            .when(self.shows_panel(), |side| side.child(self.panel(space, theme, cx)))
+    }
+
+    fn bottom(&self, space: &Space, theme: &Theme, cx: &Context<Self>) -> Div {
+        div()
+            .absolute()
+            .left(EDGE)
+            .right(EDGE)
+            .bottom(EDGE)
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(px(8.))
+            .children(self.status(theme, cx))
+            .child(self.dock(space, theme, cx))
+    }
 }

@@ -36,6 +36,8 @@ struct State {
     /// The node that carries the size of each hard linked file.
     hard_links: HashMap<FileId, NodeId>,
     bytes: u64,
+    /// The last numbers, once the report was taken out.
+    final_progress: Option<Progress>,
     report: ScanReport,
 }
 
@@ -51,6 +53,7 @@ impl Shared {
             seen_folders: HashSet::from([id]),
             hard_links: HashMap::new(),
             bytes: size,
+            final_progress: None,
             report: ScanReport { tree, folders: 1, ..ScanReport::default() },
         };
         Self {
@@ -106,13 +109,7 @@ impl Shared {
     }
 
     pub fn progress(&self) -> Progress {
-        let state = self.lock();
-        Progress {
-            files: state.report.files,
-            folders: state.report.folders,
-            bytes: state.bytes,
-            unreadable: state.report.unreadable.len(),
-        }
+        self.lock().progress()
     }
 
     pub fn wait_until_over(&self, timeout: Duration) -> bool {
@@ -134,11 +131,22 @@ impl Shared {
     }
 
     pub fn take_report(&self) -> ScanReport {
-        std::mem::take(&mut self.lock().report)
+        let mut state = self.lock();
+        state.final_progress = Some(state.progress());
+        std::mem::take(&mut state.report)
     }
 }
 
 impl State {
+    fn progress(&self) -> Progress {
+        self.final_progress.unwrap_or(Progress {
+            files: self.report.files,
+            folders: self.report.folders,
+            bytes: self.bytes,
+            unreadable: self.report.unreadable.len(),
+        })
+    }
+
     fn add_entry(&mut self, job: &FolderJob, entry: Entry) {
         match entry.kind {
             EntryKind::Folder => self.add_folder(job, entry),

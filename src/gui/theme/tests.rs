@@ -1,23 +1,10 @@
-use gpui::Rgba;
-
 use super::*;
+use crate::gui::palette::contrast;
 
 const FONTS: Fonts = Fonts { text: "Text", monospace: "Mono" };
 
 fn background(choice: ThemeChoice, system: WindowAppearance) -> Hsla {
     Theme::new(choice, system, FONTS).background
-}
-
-/// Relative luminance as defined by WCAG.
-fn luminance(color: Hsla) -> f32 {
-    let Rgba { r, g, b, .. } = color.into();
-    let linear = |c: f32| if c <= 0.040_45 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) };
-    0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
-}
-
-fn contrast(first: Hsla, second: Hsla) -> f32 {
-    let (first, second) = (luminance(first), luminance(second));
-    (first.max(second) + 0.05) / (first.min(second) + 0.05)
 }
 
 #[test]
@@ -37,13 +24,17 @@ fn the_choices_repeat() {
 }
 
 #[test]
-fn labels_are_readable_on_every_tile() {
-    for theme in [Theme::light(FONTS), Theme::dark(FONTS)] {
-        for branch in 0..BRANCH_COLORS.len() {
-            for kind in [TileKind::File, TileKind::Folder { depth: 0 }, TileKind::Folder { depth: 9 }] {
-                let contrast = contrast(theme.text, theme.tile(branch, kind));
-                assert!(contrast >= 4.5, "{:?} {branch} {kind:?}: {contrast}", theme.brightness);
+fn text_is_readable_on_the_water_and_on_panels() {
+    for theme in Theme::both() {
+        for water in [theme.water, theme.deep] {
+            let panel = water.blend(theme.panel);
+            for behind in [water, panel, panel.blend(theme.background), theme.surface] {
+                for text in [theme.text, theme.muted] {
+                    let contrast = contrast(text, behind);
+                    assert!(contrast >= 4.5, "{text:?} on {behind:?}: {contrast}");
+                }
             }
         }
+        assert!(contrast(theme.accent_text, theme.accent) >= 4.5);
     }
 }

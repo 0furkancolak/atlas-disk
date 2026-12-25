@@ -8,20 +8,21 @@ use gpui::{
 use super::icons::Icon;
 use super::theme::Theme;
 
+/// For the size of the open folder.
+pub const DISPLAY_SIZE: Pixels = px(32.);
 pub const TITLE_SIZE: Pixels = px(20.);
 pub const SECTION_SIZE: Pixels = px(14.);
 pub const BODY_SIZE: Pixels = px(13.);
 pub const SMALL_SIZE: Pixels = px(12.);
 pub const CONTROL_HEIGHT: Pixels = px(32.);
 pub const ICON_SIZE: Pixels = px(16.);
-const CONTROL_RADIUS: Pixels = px(6.);
-const CARD_RADIUS: Pixels = px(10.);
+const CONTROL_RADIUS: Pixels = px(8.);
+const PANEL_RADIUS: Pixels = px(16.);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ButtonKind {
     Primary,
     Secondary,
-    Danger,
     /// Without a frame, for small actions next to text.
     Quiet,
 }
@@ -59,7 +60,6 @@ impl ButtonColors {
         };
         match kind {
             ButtonKind::Primary => filled(theme.accent, theme.accent_text),
-            ButtonKind::Danger => filled(theme.danger, theme.accent_text),
             ButtonKind::Secondary => Self {
                 background: theme.surface,
                 hover: theme.background,
@@ -180,8 +180,53 @@ pub fn key_label(keys: SharedString, theme: &Theme) -> Div {
         .child(keys)
 }
 
-pub fn card(theme: &Theme) -> Div {
-    div().rounded(CARD_RADIUS).border_1().border_color(theme.border).bg(theme.surface).overflow_hidden()
+/// The frame of everything that floats above the chart.
+pub fn floating(theme: &Theme) -> Div {
+    div()
+        .rounded(PANEL_RADIUS)
+        .border_1()
+        .border_color(theme.border)
+        .bg(theme.panel)
+        .shadow_md()
+        .overflow_hidden()
+}
+
+/// One of several choices beside each other.
+pub fn segment(label: &'static str, is_chosen: bool, theme: &Theme) -> Stateful<Div> {
+    choice(label, is_chosen, theme).child(label)
+}
+
+fn choice(label: &'static str, is_chosen: bool, theme: &Theme) -> Stateful<Div> {
+    let (hover, focus) = (theme.border, theme.text);
+    div()
+        .id(label)
+        .tab_index(0)
+        .flex()
+        .items_center()
+        .h(px(28.))
+        .px(px(12.))
+        .rounded(px(8.))
+        .border_1()
+        .border_color(focus.opacity(0.))
+        .cursor_pointer()
+        .focus_visible(move |style| style.border_color(focus))
+        .map(|segment| {
+            if is_chosen {
+                segment.bg(theme.accent).text_color(theme.accent_text).font_weight(FontWeight::MEDIUM)
+            } else {
+                segment.hover(move |style| style.bg(hover))
+            }
+        })
+}
+
+/// A choice that can stand in several lines, with an optional colour.
+pub fn chip(label: &'static str, color: Option<Hsla>, is_chosen: bool, theme: &Theme) -> Stateful<Div> {
+    let dot = |color| div().size(px(8.)).flex_none().rounded_full().bg(color);
+    choice(label, is_chosen, theme)
+        .gap(px(8.))
+        .when(!is_chosen, |chip| chip.border_color(theme.border))
+        .children(color.map(dot))
+        .child(label)
 }
 
 pub fn section_title(text: impl Into<SharedString>) -> Div {

@@ -4,12 +4,6 @@ use gpui::{Hsla, WindowAppearance, rgb};
 
 use super::fonts::Fonts;
 
-/// Calm colours for the branches of the treemap. Neighbours in this list differ clearly.
-const BRANCH_COLORS: [u32; 8] =
-    [0x5b8def, 0x2fb5a5, 0xe0a23b, 0x9b7bea, 0xe57a92, 0x6bb56b, 0xe88b5a, 0x4fa9d1];
-/// Deeper folders do not get stronger colours.
-const MAX_SHADED_DEPTH: usize = 4;
-
 /// What the user chose. Not kept after the window closes.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum ThemeChoice {
@@ -25,18 +19,18 @@ enum Brightness {
     Dark,
 }
 
-/// How much a treemap tile stands out.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TileKind {
-    File,
-    Folder { depth: usize },
-}
-
 #[derive(Debug, Clone, Copy)]
 pub struct Theme {
-    brightness: Brightness,
     pub fonts: Fonts,
+    /// The window from top to bottom: shallow water that becomes deeper.
+    pub water: Hsla,
+    pub deep: Hsla,
+    pub depth_line: Hsla,
+    /// Lets a little of the water through.
+    pub panel: Hsla,
+    /// Fields inside panels.
     pub background: Hsla,
+    /// For what floats above panels.
     pub surface: Hsla,
     pub border: Hsla,
     pub text: Hsla,
@@ -44,7 +38,6 @@ pub struct Theme {
     pub accent: Hsla,
     pub accent_text: Hsla,
     pub warning: Hsla,
-    pub danger: Hsla,
 }
 
 impl ThemeChoice {
@@ -75,51 +68,48 @@ impl Theme {
     }
 
     fn light(fonts: Fonts) -> Self {
+        let deep_water: Hsla = rgb(0x0b5a66).into();
         Self {
-            brightness: Brightness::Light,
             fonts,
-            background: rgb(0xf7f8fa).into(),
+            water: rgb(0xe3f1f3).into(),
+            deep: rgb(0xb9dde4).into(),
+            depth_line: deep_water.opacity(0.09),
+            panel: gpui::white().opacity(0.88),
+            background: deep_water.opacity(0.07),
             surface: rgb(0xffffff).into(),
-            border: rgb(0xe4e7ec).into(),
-            text: rgb(0x1a1d23).into(),
-            muted: rgb(0x667085).into(),
-            accent: rgb(0x3b6ff5).into(),
+            border: deep_water.opacity(0.16),
+            text: rgb(0x0b2830).into(),
+            muted: rgb(0x3b5860).into(),
+            accent: rgb(0x0b7480).into(),
             accent_text: rgb(0xffffff).into(),
-            warning: rgb(0xd97706).into(),
-            danger: rgb(0xdc2626).into(),
+            warning: rgb(0xb45309).into(),
         }
     }
 
     fn dark(fonts: Fonts) -> Self {
+        let foam: Hsla = rgb(0x9fe3ea).into();
         Self {
-            brightness: Brightness::Dark,
             fonts,
-            background: rgb(0x15171c).into(),
-            surface: rgb(0x1d2027).into(),
-            border: rgb(0x2c313b).into(),
-            text: rgb(0xe8eaed).into(),
-            muted: rgb(0x98a1b0).into(),
-            accent: rgb(0x6c93ff).into(),
+            water: rgb(0x0b2a35).into(),
+            deep: rgb(0x04121a).into(),
+            depth_line: foam.opacity(0.055),
+            panel: Hsla::from(rgb(0x0a212b)).opacity(0.88),
+            background: foam.opacity(0.07),
+            surface: rgb(0x10303c).into(),
+            border: foam.opacity(0.16),
+            text: rgb(0xe2f3f5).into(),
+            muted: rgb(0x92b4bc).into(),
+            accent: rgb(0x4fd1c5).into(),
             // White would be hard to read on the brighter accent.
-            accent_text: rgb(0x10131a).into(),
-            warning: rgb(0xfbbf24).into(),
-            danger: rgb(0xf87171).into(),
+            accent_text: rgb(0x04211f).into(),
+            warning: rgb(0xf5b83d).into(),
         }
     }
 
-    /// The colour of an entry of the open folder and of everything inside it.
-    pub fn branch(&self, branch: usize) -> Hsla {
-        rgb(BRANCH_COLORS[branch % BRANCH_COLORS.len()]).into()
-    }
-
-    /// Folders are a light tint, so that the files in them stand out.
-    pub fn tile(&self, branch: usize, kind: TileKind) -> Hsla {
-        let strength = match (kind, self.brightness) {
-            (TileKind::File, Brightness::Light) => 0.42,
-            (TileKind::File, Brightness::Dark) => 0.48,
-            (TileKind::Folder { depth }, _) => 0.14 + 0.05 * depth.min(MAX_SHADED_DEPTH) as f32,
-        };
-        self.surface.blend(self.branch(branch).opacity(strength))
+    #[cfg(test)]
+    pub fn both() -> [Self; 2] {
+        let fonts = Fonts { text: "Text", monospace: "Mono" };
+        [Self::light(fonts), Self::dark(fonts)]
     }
 }
 

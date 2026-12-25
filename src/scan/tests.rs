@@ -191,3 +191,15 @@ fn cancelling_releases_waiting_threads() {
     assert!(waiting.join().unwrap());
     assert!(shared.wait_until_over(Duration::ZERO));
 }
+
+#[cfg(feature = "gui")]
+#[test]
+fn the_numbers_stay_after_the_report_was_taken() {
+    let root = tempfile::TempDir::new().unwrap();
+    fs::write(root.path().join("file"), "x").unwrap();
+    let target = Target { root: root.path().to_path_buf(), filesystems: Filesystems::RootOnly };
+    let scan = target.scan().unwrap();
+    let control = scan.control();
+    let report = scan.finish();
+    assert_eq!((report.files, control.progress().files), (1, 1));
+}

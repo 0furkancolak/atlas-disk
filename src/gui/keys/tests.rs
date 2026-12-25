@@ -52,3 +52,12 @@ fn keys_without_text_type_nothing() {
     }
     assert_eq!(command_for(&key("tab", Some("\t")), MainModifier::Free, InputMode::Search), None);
 }
+
+#[test]
+fn number_keys_open_the_panels() {
+    assert_eq!(browse("1"), Some(Command::TogglePanel(Panel::Contents)));
+    assert_eq!(browse("8"), Some(Command::TogglePanel(Panel::Filter)));
+    assert_eq!((browse("0"), browse("9")), (None, None));
+    let typed = command_for(&key("1", Some("1")), MainModifier::Free, InputMode::Search);
+    assert_eq!(typed, Some(Command::Type("1".to_string())));
+}

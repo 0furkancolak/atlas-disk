@@ -15,7 +15,7 @@ pub enum FileType {
     Other,
 }
 
-const VIDEO: &[&str] = &["mp4", "mkv", "mov", "avi", "webm", "m4v", "mpg", "mpeg", "wmv", "ts"];
+const VIDEO: &[&str] = &["mp4", "mkv", "mov", "avi", "webm", "m4v", "mpg", "mpeg", "wmv"];
 const IMAGE: &[&str] = &[
     "jpg", "jpeg", "png", "gif", "heic", "heif", "webp", "tif", "tiff", "bmp", "svg", "raw", "cr2", "cr3",
     "nef", "arw", "dng", "psd",
@@ -28,8 +28,9 @@ const DOCUMENT: &[&str] = &[
 const ARCHIVE: &[&str] =
     &["zip", "gz", "tgz", "xz", "bz2", "zst", "7z", "rar", "tar", "dmg", "iso", "pkg", "deb", "rpm", "jar"];
 const CODE: &[&str] = &[
-    "rs", "c", "h", "cpp", "hpp", "cc", "m", "swift", "go", "py", "rb", "js", "mjs", "jsx", "tsx", "java",
-    "kt", "php", "sh", "html", "css", "scss", "json", "toml", "yaml", "yml", "xml", "sql", "lock", "map",
+    "rs", "c", "h", "cpp", "hpp", "cc", "m", "swift", "go", "py", "rb", "js", "mjs", "jsx", "ts", "tsx",
+    "java", "kt", "php", "sh", "html", "css", "scss", "json", "toml", "yaml", "yml", "xml", "sql", "lock",
+    "map",
 ];
 const PROGRAM: &[&str] = &[
     "exe", "dll", "so", "dylib", "a", "o", "rlib", "rmeta", "lib", "pdb", "class", "pyc", "wasm", "node",

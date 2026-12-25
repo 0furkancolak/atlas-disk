@@ -32,18 +32,18 @@ struct CleanupRule {
 }
 
 const CLEANUP_RULES: [CleanupRule; 12] = [
-    rule("node_modules", None, "Installed packages, npm install brings them back"),
-    rule("target", Some("Cargo.toml"), "Rust build output, cargo build creates it again"),
-    rule("target", Some("pom.xml"), "Maven build output, mvn package creates it again"),
-    rule("build", Some("build.gradle"), "Gradle build output, gradle build creates it again"),
-    rule(".venv", None, "Python environment, can be created again"),
-    rule("__pycache__", None, "Compiled Python, created again when needed"),
-    rule(".next", None, "Next.js build output, next build creates it again"),
-    rule(".gradle", None, "Gradle cache, downloaded again when needed"),
-    rule("DerivedData", None, "Xcode build output, created again when needed"),
-    rule(".cache", None, "Caches of programs, created again when needed"),
-    rule("Caches", None, "Caches of programs, created again when needed"),
-    rule(".Trash", None, "The trash, empty it in the file manager"),
+    rule("node_modules", None, "npm install brings it back"),
+    rule("target", Some("Cargo.toml"), "cargo build creates it again"),
+    rule("target", Some("pom.xml"), "mvn package creates it again"),
+    rule("build", Some("build.gradle"), "gradle build creates it again"),
+    rule(".venv", None, "Python environment"),
+    rule("__pycache__", None, "Compiled Python"),
+    rule(".next", None, "next build creates it again"),
+    rule(".gradle", None, "Downloaded again when needed"),
+    rule("DerivedData", None, "Build output of Xcode"),
+    rule(".cache", None, "Caches of programs"),
+    rule("Caches", None, "Caches of programs"),
+    rule(".Trash", None, "Empty it in the file manager"),
 ];
 
 const fn rule(folder: &'static str, needs_beside: Option<&'static str>, reason: &'static str) -> CleanupRule {

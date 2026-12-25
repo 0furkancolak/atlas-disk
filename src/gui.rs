@@ -1,12 +1,16 @@
 //! The window. It shares the scan, the browser and the treemap layout with the terminal.
 
+mod chart;
+mod duplicate_search;
 mod fonts;
 mod icons;
+mod insights;
 mod keys;
-mod map;
 mod model;
+mod palette;
+mod panel;
+mod prepare;
 mod reveal;
-mod search;
 mod theme;
 mod view;
 mod widgets;
@@ -19,7 +23,8 @@ use gpui::{
     prelude::*, px, size,
 };
 
-use crate::scan::{Scan, Target};
+use crate::snapshot::Snapshot;
+use crate::source::Session;
 use view::AtlasView;
 
 const APP_NAME: &str = "atlas-disk";
@@ -31,17 +36,17 @@ const QUIT_KEYS: [&str; 2] = ["ctrl-q", "ctrl-w"];
 
 actions!(atlas_disk, [Quit]);
 
-/// Opens the window for a scan that was started for `target`. Returns when the window is closed.
-pub fn run(target: &Target, scan: Scan) -> io::Result<()> {
+/// Opens the window and compares with an earlier scan if there is one.
+/// Returns when the window is closed.
+pub fn run(session: Session, earlier: Option<Snapshot>) -> io::Result<()> {
     check_display()?;
-    let target = target.clone();
     let failure = Arc::new(Mutex::new(None));
     let reported = Arc::clone(&failure);
 
     gpui_platform::application().run(move |cx: &mut App| {
         quit_with_the_window(cx);
         let options = window_options(cx);
-        let window = cx.open_window(options, move |window, cx| build_view(target, scan, window, cx));
+        let window = cx.open_window(options, move |window, cx| build_view(session, earlier, window, cx));
         cx.spawn(async move |cx| {
             if let Err(error) = window.await {
                 *reported.lock().unwrap_or_else(PoisonError::into_inner) = Some(error.to_string());
@@ -88,6 +93,11 @@ fn window_options(cx: &App) -> WindowOptions {
     }
 }
 
-fn build_view(target: Target, scan: Scan, window: &mut Window, cx: &mut App) -> gpui::Entity<AtlasView> {
-    cx.new(|cx| AtlasView::new(target, scan, window, cx))
+fn build_view(
+    session: Session,
+    earlier: Option<Snapshot>,
+    window: &mut Window,
+    cx: &mut App,
+) -> gpui::Entity<AtlasView> {
+    cx.new(|cx| AtlasView::new(session, earlier, window, cx))
 }

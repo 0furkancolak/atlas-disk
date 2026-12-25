@@ -49,7 +49,7 @@ pub fn run_comparison(earlier: &Snapshot, report: &ScanReport, count: usize) -> 
 pub fn wait_for_report(source: Source) -> io::Result<ScanReport> {
     let scan = match source {
         Source::Running(scan) => scan,
-        Source::Saved(report) => return Ok(*report),
+        Source::Saved(saved) => return Ok(saved.report),
     };
     let mut stderr = io::stderr();
     if stderr.is_terminal() {

@@ -2,7 +2,9 @@
 
 use gpui::Keystroke;
 
+use super::panel::Panel;
 use crate::browser::Movement;
+use crate::filter::Filter;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -11,10 +13,22 @@ pub enum Command {
     Leave,
     Rescan,
     ChooseFolder,
+    OpenScan,
+    SaveScan,
+    CompareWithScan,
+    StopComparing,
+    ExportCsv,
+    TogglePanel(Panel),
+    ToggleShape,
+    NextColorMode,
+    SetFilter(Filter),
+    FindDuplicates,
+    StopFindingDuplicates,
+    DismissNotice,
     Reveal,
     ChangeTheme,
     StartSearch,
-    /// Ends the search, or cancels the scan when there is no search.
+    /// Ends the search, cancels the scan or closes the panel, whichever comes first.
     Cancel,
     CancelScan,
     Type(String),
@@ -57,7 +71,11 @@ pub fn command_for(key: &Keystroke, main: MainModifier, mode: InputMode) -> Opti
 fn shortcut(key: &Keystroke) -> Option<Command> {
     match key.key.as_str() {
         "f" => Some(Command::StartSearch),
+        "o" if key.modifiers.shift => Some(Command::OpenScan),
         "o" => Some(Command::ChooseFolder),
+        "s" => Some(Command::SaveScan),
+        "d" => Some(Command::CompareWithScan),
+        "e" => Some(Command::ExportCsv),
         "r" if key.modifiers.shift => Some(Command::Reveal),
         "r" => Some(Command::Rescan),
         "t" => Some(Command::ChangeTheme),
@@ -80,8 +98,19 @@ fn movement(key: &Keystroke) -> Option<Movement> {
     }
 }
 
+/// The number keys open the panels in the order of their buttons.
+fn panel_for(key: &str) -> Option<Panel> {
+    let number: usize = key.parse().ok()?;
+    Panel::ALL.get(number.checked_sub(1)?).copied()
+}
+
 fn browse_command(key: &Keystroke) -> Option<Command> {
+    if let Some(panel) = panel_for(&key.key) {
+        return Some(Command::TogglePanel(panel));
+    }
     match key.key.as_str() {
+        "v" => Some(Command::ToggleShape),
+        "c" => Some(Command::NextColorMode),
         "enter" | "right" | "l" => Some(Command::Open),
         "backspace" | "left" | "h" => Some(Command::Leave),
         "k" => Some(Command::Select(Movement::Previous)),

@@ -102,7 +102,7 @@ fn run_screens(terminal: &mut DefaultTerminal, session: Session) -> io::Result<O
     // The first poll starts to watch for size changes. One that came before it would go unnoticed.
     event::poll(Duration::ZERO)?;
     let report = match session.source {
-        Source::Saved(report) => *report,
+        Source::Saved(saved) => saved.report,
         Source::Running(scan) => {
             if show_progress(terminal, &scan)? == Outcome::Interrupted {
                 scan.cancel();

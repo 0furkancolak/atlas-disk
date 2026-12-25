@@ -4,8 +4,11 @@ use std::path::Path;
 use tempfile::TempDir;
 
 use super::*;
-use crate::gui::search;
+use crate::date;
+use crate::filetype::FileType;
+use crate::gui::duplicate_search::Row;
 use crate::scan::Filesystems;
+use crate::search;
 
 fn target(root: &Path) -> Target {
     Target { root: root.to_path_buf(), filesystems: Filesystems::RootOnly }
@@ -23,11 +26,12 @@ fn sample_folder() -> TempDir {
 
 fn complete(model: &mut Model, started: Option<StartedScan>) {
     let StartedScan { number, scan } = started.unwrap();
-    model.finish_scan(number, scan.finish());
+    let prepared = model.request_for(Arc::new(scan.finish())).prepare(date::now());
+    model.finish_scan(number, prepared);
 }
 
 fn scanned(root: &Path) -> Model {
-    let mut model = Model::new(target(root));
+    let mut model = Model::new(target(root), Filter::default());
     let started = model.rescan();
     complete(&mut model, started);
     model
@@ -47,7 +51,7 @@ fn name(model: &Model, node: NodeId) -> String {
 }
 
 fn row_names(model: &Model) -> Vec<String> {
-    model.rows().iter().map(|&row| name(model, row)).collect()
+    (0..model.row_count()).filter_map(|row| Some(name(model, model.node_at(row)?))).collect()
 }
 
 fn open_folder_name(model: &Model) -> String {
@@ -58,8 +62,8 @@ fn open_folder_name(model: &Model) -> String {
 #[test]
 fn a_finished_scan_is_shown() {
     let root = sample_folder();
-    let mut model = Model::new(target(root.path()));
-    assert!(model.rows().is_empty());
+    let mut model = Model::new(target(root.path()), Filter::default());
+    assert_eq!(model.row_count(), 0);
     let started = model.rescan();
     assert!(model.progress().is_some());
     complete(&mut model, started);
@@ -73,22 +77,23 @@ fn a_cancelled_scan_changes_nothing_even_if_it_finishes_later() {
     let mut model = scanned(root.path());
     fs::write(root.path().join("new"), "x").unwrap();
     let StartedScan { number, scan } = model.rescan().unwrap();
-    let report = scan.finish();
+    let report = model.request_for(Arc::new(scan.finish())).prepare(date::now());
     model.cancel_scan();
 
     assert!(model.finish_scan(number, report).is_none());
     assert_eq!(row_names(&model), ["large", "note.txt"]);
-    assert_eq!(model.notice.as_deref(), Some(CANCELLED));
+    assert_eq!(model.notice.unwrap().text, CANCELLED);
 }
 
 #[test]
 fn a_second_scan_replaces_the_first() {
     let root = sample_folder();
-    let mut model = Model::new(target(root.path()));
+    let mut model = Model::new(target(root.path()), Filter::default());
     let first = model.rescan().unwrap();
     let second = model.rescan().unwrap();
     assert!(!model.is_running(first.number) && model.is_running(second.number));
-    model.finish_scan(first.number, first.scan.finish());
+    let late = model.request_for(Arc::new(first.scan.finish())).prepare(date::now());
+    assert!(model.finish_scan(first.number, late).is_none());
     assert!(model.browser().is_none());
     complete(&mut model, Some(second));
     assert!(model.browser().is_some());
@@ -125,7 +130,7 @@ fn a_folder_that_cannot_be_scanned_leaves_a_notice() {
     let root = sample_folder();
     let mut model = scanned(root.path());
     assert!(model.scan_folder(root.path().join("missing")).is_none());
-    assert!(model.notice.as_ref().unwrap().contains("missing"));
+    assert!(model.notice.as_ref().unwrap().text.contains("missing"));
     assert_eq!(row_names(&model), ["large", "note.txt"]);
 }
 
@@ -198,4 +203,94 @@ fn selection_moves_in_the_visible_list() {
     assert_eq!(model.selected_row(), 1);
     model.select_row(99);
     assert_eq!(model.selected_row(), 1);
+}
+
+fn prepare_again(model: &mut Model) {
+    let prepared = model.request_again().unwrap().prepare(date::now());
+    model.show_again(prepared);
+}
+
+#[test]
+fn a_filter_limits_what_is_shown_and_can_be_taken_back() {
+    let root = sample_folder();
+    let mut model = scanned(root.path());
+    let documents = Filter { file_type: Some(FileType::Document), ..Filter::default() };
+    assert!(model.set_filter(documents));
+    assert!(!model.set_filter(documents));
+    prepare_again(&mut model);
+    model.open_panel(Panel::Files);
+    assert_eq!(row_names(&model), ["note.txt", "note.txt"]);
+    model.open_panel(Panel::Types);
+    assert_eq!(model.row_count(), 2, "all types stay visible, so that another one can be chosen");
+
+    model.set_filter(Filter::default());
+    prepare_again(&mut model);
+    model.open_panel(Panel::Files);
+    assert_eq!(model.row_count(), 3);
+}
+
+#[test]
+fn a_result_for_an_earlier_filter_is_ignored() {
+    let root = sample_folder();
+    let mut model = scanned(root.path());
+    let late = model.request_again().unwrap().prepare(date::now());
+    model.set_filter(Filter { min_size: 1 << 40, ..Filter::default() });
+    assert!(model.show_again(late).is_none());
+}
+
+#[test]
+fn rows_of_a_panel_are_shown_in_their_folder() {
+    let root = sample_folder();
+    let mut model = scanned(root.path());
+    model.toggle_panel(Panel::Files);
+    assert_eq!(row_names(&model), ["inner.bin", "note.txt", "note.txt"]);
+    model.select(Movement::Next);
+    model.open_selected();
+    assert_eq!(open_folder_name(&model), "large");
+    assert_eq!((model.panel(), model.selected_row()), (Some(Panel::Files), 1));
+
+    model.toggle_panel(Panel::Files);
+    assert_eq!(model.panel(), None);
+    assert_eq!(name(&model, model.selected_node().unwrap()), "note.txt");
+}
+
+#[test]
+fn a_comparison_lists_what_grew() {
+    let root = sample_folder();
+    let mut model = scanned(root.path());
+    let (report, target) = model.full_scan().unwrap();
+    let saved = root.path().join("scan");
+    crate::snapshot::save(&saved, &target, &report, 0).unwrap();
+    let earlier = crate::snapshot::open(&saved).unwrap();
+    fs::remove_file(&saved).unwrap();
+
+    fs::write(root.path().join("large/new.bin"), vec![7; 50_000]).unwrap();
+    let started = model.rescan();
+    complete(&mut model, started);
+    model.compare_with(earlier);
+    prepare_again(&mut model);
+    assert_eq!(row_names(&model), ["new.bin"]);
+    model.stop_comparing();
+    assert_eq!(model.row_count(), 0);
+}
+
+#[test]
+fn duplicates_are_listed_below_a_heading_and_forgotten_after_a_change() {
+    let root = sample_folder();
+    for file in ["one", "large/two"] {
+        fs::write(root.path().join(file), vec![7; 2_000_000]).unwrap();
+    }
+    let mut model = scanned(root.path());
+    let control = model.duplicates.start();
+    let report = Arc::clone(model.browser().unwrap().report());
+    let found = crate::duplicates::find(&report.tree, &control);
+    model.duplicates.finish(&control, found);
+    model.open_panel(Panel::Duplicates);
+    assert!(matches!(model.duplicates.rows()[0], Row::Heading { copies: 2, .. }));
+    assert_eq!(model.row_count(), 3);
+    assert_eq!(model.selected_node(), None);
+
+    let started = model.rescan();
+    complete(&mut model, started);
+    assert_eq!(model.row_count(), 0);
 }
