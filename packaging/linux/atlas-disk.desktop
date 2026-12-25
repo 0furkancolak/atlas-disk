@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=atlas-disk
+Comment=See what takes up disk space
+Comment[tr]=Diskte yer kaplayanları gösterir
+Exec=atlas-disk --choose-folder
+TryExec=atlas-disk
+Icon=atlas-disk
+Terminal=false
+Categories=System;Filesystem;
+Keywords=disk;space;usage;treemap;
+StartupWMClass=atlas-disk
