@@ -10,11 +10,20 @@ Diskte yer kaplayanları görsel gösterir (küçük GrandPerspective).
 - A plain mode prints the largest folders. The program is read-only: it never deletes anything.
 - Test the treemap layout separately: areas are proportional, nothing overlaps, and tiny terminals do not panic.
 - An optional GPUI window (`--gui`, Cargo feature `gui`, off by default) that shares its logic with the terminal:
-  - a nested treemap with path and size under the mouse, click to open, a way back up, a path bar and a sorted list;
+  - a sunburst and a nested treemap, with a smooth zoom from folder to folder, with path and size under the mouse, click to open, a way back up, a path bar and a sorted list;
   - scan progress and cancelling, scanning again, search by name and choosing a folder;
   - "Show in Finder" (the file manager on Linux), light and dark appearance, keyboard use;
-  - the look of a modern desktop application: toolbar, cards, icons, tooltips, and designed empty, loading and error states.
+  - the look of a sea chart: the drawing fills the window, translucent panels float above it, and empty, loading and error states are designed;
+  - colours by file type, by age or by depth, with an explanation.
 - `--json` prints the result for other programs, and `r` scans again in the terminal.
+- Totals by file type, the largest files of the whole scan, and the largest files that nobody changed for a year.
+- A filter by size, age and type that applies to every view and output.
+- Save a scan to a file, open it again, and compare a scan with a saved one to see what grew.
+- Find files with the same contents on request: compare sizes first, then hashes.
+- List folders that programs can create again, such as `node_modules`, `target` and caches. This is only a hint.
+- `--csv` prints every entry as a table.
+- Search and mouse use in the terminal.
+- Files are written only on request, only to the path that the user names, and never over an existing file.
 
 ## Done
 

@@ -2,9 +2,9 @@
 
 Diskte yer kaplayanları görsel gösterir (küçük GrandPerspective). Bir klasörü paralel tarar, sonucu terminalde treemap ve sıralı liste olarak gösterir. Klasörlerin içine girip çıkarak yerin nereye gittiğini bulabilirsiniz.
 
-Program yalnızca okur; hiçbir dosyayı silmez veya değiştirmez.
+Program taradığı hiçbir dosyayı silmez veya değiştirmez. Yalnızca siz isterseniz, adını sizin verdiğiniz yeni bir dosyaya tarama veya tablo yazar; var olan dosyanın üzerine yazmaz.
 
-![atlas-disk penceresi, açık renkler: iç içe treemap, sıralı liste ve seçili öğenin ayrıntısı](docs/ekran.png)
+![atlas-disk penceresi, açık renkler: ortada halka görünümü, solda klasörün içindekiler, sağda seçili öğe](docs/ekran.png)
 
 ## Çalıştırma
 
@@ -13,6 +13,11 @@ cargo install --path .        # atlas-disk komutunu kurar
 atlas-disk ~/Projects         # treemap ekranını açar
 atlas-disk --plain -n 5 ~     # en büyük 5 klasörü yazar
 atlas-disk --json ~           # sonucu JSON olarak yazar
+
+atlas-disk --show duplicates ~              # aynı içerikli dosyaları bulur
+atlas-disk --show files --older-than 365 ~  # bir yıldır değişmeyen en büyük dosyalar
+atlas-disk --save ocak.atlas ~              # taramayı kaydeder
+atlas-disk --compare ocak.atlas ~           # o günden beri ne büyüdüğünü yazar
 ```
 
 Kurmadan `cargo run --release -- ~/Projects` ile de deneyebilirsiniz.
@@ -49,7 +54,7 @@ video/                      foto/                        60.0 MiB  53.2% video/
 
                                                notla…
 video/
-q quit  up/down select  enter open  backspace back  r rescan
+q quit  up/down select  enter open  backspace back  r rescan  / search
 ```
 
 Sığmayan adlar `…` ile kısaltılır, sığmayan boyutlar kutuya yazılmaz. Seçili girdinin tam adı en alttaki tuş satırının üstünde görünür.
@@ -62,20 +67,32 @@ Sığmayan adlar `…` ile kısaltılır, sığmayan boyutlar kutuya yazılmaz. 
 | `PgUp` / `PgDn`, `Home` / `End` | Listede hızlı gezinir |
 | `Enter`, sağ ok, `l` | Seçili klasörü açar |
 | `Backspace`, sol ok, `h` | Üst klasöre döner |
+| `/` | Bütün taramada ada göre arar; `Enter` eşleşmeyi klasöründe gösterir, `Esc` aramayı bitirir |
 | `r` | Yeniden tarar, bulunduğunuz klasörde kalır |
+| Fare | Tık seçer, seçiliye tık açar, tekerlek gezinir, sağ tık üst klasöre döner |
 | `q`, `Esc`, `Ctrl-C` | Çıkar, tarama sürüyorsa iptal eder |
 
 ### Seçenekler
 
 | Seçenek | İşlev |
 | --- | --- |
+| `--show KONU` | Klasörler yerine başka bir liste yazar: `folders`, `files` (en büyük dosyalar), `old` (bir yıldır değişmeyen en büyük dosyalar), `types` (türlere göre dağılım), `cleanup` (yeniden oluşturulabilen klasörler), `duplicates` (aynı içerikli dosyalar) |
+| `--csv` | Her dosya ve klasörü tablo olarak yazar: yol, çeşit, tür, bayt, son değişiklik |
+| `--min-size BOYUT` | Yalnızca en az bu boyuttaki dosyalar (`500K`, `10M`, `2G`) |
+| `--older-than GÜN`, `--newer-than GÜN` | Yalnızca bu kadar gündür değişmeyen veya bu süre içinde değişen dosyalar |
+| `--type TÜR` | Yalnızca `video`, `image`, `audio`, `document`, `archive`, `code`, `program` veya `other` dosyaları |
+| `--save DOSYA` | Taramayı yeni bir dosyaya kaydeder |
+| `--open DOSYA` | Taramak yerine kaydedilmiş taramayı gösterir |
+| `--compare DOSYA` | Kaydedilmiş taramadan beri büyüyen ve küçülenleri yazar; `--gui` ile pencerede gösterir |
 | `-p`, `--plain` | Treemap yerine en büyük klasörleri yazar. Çıktı terminal değilse kendiliğinden seçilir. |
-| `-n N`, `--count N`, `--count=N` | Düz modda ve JSON çıktısında yazılacak klasör sayısı (varsayılan 20) |
+| `-n N`, `--count N`, `--count=N` | Düz modda ve JSON çıktısında yazılacak satır sayısı (varsayılan 20). `--csv` bundan etkilenmez. |
 | `--json` | Sonucu JSON olarak yazar |
 | `--gui` | Pencereyi açar (`gui` özelliğiyle derlendiyse) |
 | `--all-filesystems` | Klasörün altına bağlanmış başka dosya sistemlerini de tarar |
 
-Çıkış kodları: `0` başarılı, `1` verilen klasör yok veya okunamıyor, `2` hatalı argüman, `130` tarama treemap ekranında iptal edildi. Program sinyalle durdurulursa kabuk iki modda da 128 + sinyal numarasını gösterir: HUP 129, INT 130, QUIT 131, TERM 143.
+Süzgeç; treemap, pencere ve bütün çıktılar için geçerlidir. `--save` ise her zaman taramanın tamamını kaydeder.
+
+Çıkış kodları: `0` başarılı, `1` verilen klasör veya dosya yok, okunamıyor ya da yazılamıyor, `2` hatalı argüman, `130` tarama treemap ekranında iptal edildi. Program sinyalle durdurulursa kabuk iki modda da 128 + sinyal numarasını gösterir: HUP 129, INT 130, QUIT 131, TERM 143.
 
 ## Pencere
 
@@ -88,22 +105,30 @@ atlas-disk --gui ~/Projects
 
 Linux'ta derlemeden önce `libfontconfig-dev`, `libxkbcommon-x11-dev` ve `libwayland-dev` paketleri, çalıştırmak için bir Vulkan sürücüsü (örneğin `mesa-vulkan-drivers`) gerekir.
 
-- Treemap iç içedir: klasörlerin içindekiler de çizilir. Farenin altındaki girdinin boyutu ve yolu en altta görünür.
-- Haritada bir klasöre tıklayınca içine girilir; bir dosyaya tıklayınca bulunduğu klasör açılır ve dosya seçilir. Listede tek tık seçer, çift tık açar.
-- Yol çubuğundaki her klasöre tıklanabilir.
-- Arama bütün taramada ada göre yapılır; büyük küçük harf ve aksan fark etmez ("sarki" yazınca "Şarkı" bulunur). `Enter` eşleşmeyi klasöründe gösterir.
+Çizim pencereyi baştan başa kaplar, paneller üstünde yüzer.
+
+- **Halka ve harita:** Halka görünümünde her halka bir düzey daha derindir, ortada açık klasörün boyutu durur. Harita görünümü iç içe treemap'tir. Klasöre tıklayınca içine yakınlaşılır; halkanın ortasına tıklayınca üst klasöre dönülür. Dosyaya tıklayınca bulunduğu klasör açılır ve dosya seçilir.
+- **Renkler:** Dosya türünü, son değişikliğin yaşını veya derinliği gösterir; anlamları alttaki çubukta yazar. Klasörler en çok yer kaplayan türün ve en yeni değişikliğin rengini alır.
+- **Paneller** (soldaki düğmeler veya `1`-`8`): klasörün içindekiler, en büyük dosyalar, büyük ve eski dosyalar, türlere göre dağılım, yeniden oluşturulabilenler, aynı içerikliler, karşılaştırma ve süzgeç. Bir satıra tıklayınca öğe çizimde gösterilir; bir türe tıklayınca yalnızca o türün dosyaları kalır.
+- **Kaydetme:** Sağ üstteki düğmeler taramayı kaydeder, kaydedilmiş taramayı açar ve gösterileni CSV olarak yazar.
+- **Arama:** Bütün taramada ada göre yapılır; büyük küçük harf ve aksan fark etmez ("sarki" yazınca "Şarkı" bulunur).
 - Yeniden taramada bulunduğunuz klasör korunur. Tarama iptal edilirse önceki sonuç ekranda kalır.
-- Sağdaki liste en büyük öğeleri, altındaki kart seçili öğenin yolunu, boyutunu ve klasöründeki payını gösterir. Listedeki simgeler haritadaki renklerle eşleşir. Dar pencerede yalnızca harita ve seçili öğe kalır, arama yapınca haritanın yerini eşleşmeler alır.
+- Dar pencerede paneller çizimin üstünü kaplar, seçili öğenin kartı gizlenir.
 - Renkler sistemin açık veya koyu temasını izler; sağ üstteki düğmeyle elle de seçilebilir.
 
-![atlas-disk penceresi, koyu renkler](docs/ekran-koyu.png)
+![atlas-disk penceresi, koyu renkler: harita görünümü](docs/ekran-koyu.png)
 
 | Tuş | İşlev |
 | --- | --- |
 | oklar, `h` `j` `k` `l`, `Enter`, `Backspace` | Terminaldeki gibi gezinir |
 | `Cmd+F` veya `/` | Arar, `Esc` aramayı kapatır |
 | `Cmd+R` veya `r` | Yeniden tarar, `Esc` taramayı iptal eder |
+| `1`-`8` | Panelleri açar ve kapatır, `Esc` de kapatır |
+| `v`, `c` | Görünümü (halka, harita) ve renklerin anlamını değiştirir |
 | `Cmd+O` | Taranacak klasörü seçtirir |
+| `Cmd+S`, `Cmd+Shift+O` | Taramayı kaydeder, kaydedilmiş taramayı açar |
+| `Cmd+D` | Karşılaştırılacak kaydı seçtirir |
+| `Cmd+E` | Gösterileni CSV olarak yazar |
 | `Cmd+Shift+R` | Seçili girdiyi Finder'da gösterir; Linux'ta klasörünü açar |
 | `Cmd+T` | Renkleri değiştirir: sistem, açık, koyu |
 | `Tab`, `Shift+Tab` | Düğmeler arasında gezinir, `Enter` basar |
@@ -124,8 +149,11 @@ Simgeler [Lucide](https://lucide.dev) kümesindendir (ISC lisansı, `assets/icon
 3. **Tekrarlar**: Sabit bağlantılı (hard link) dosya bir kez, yolu alfabetik olarak en küçük olan yerde sayılır; diğerleri `(hard link)` etiketiyle 0 bayt görünür. Aynı klasör iki yerde görünüyorsa (bind mount gibi) bir kez taranır.
 4. **Sınırların dışı**: Sembolik bağlantılar izlenmez; yalnızca komutta verdiğiniz klasörün kendisi bağlantı olabilir. Başka dosya sistemleri atlanır ve sayısı bildirilir.
 5. **Hatalar**: Okunamayan alt klasörler taramayı durdurmaz; içlerine girildiğinde nedeni yazılır. Sayıları ekranda, ilk 10 tanesinin yolu ve nedeni program bitince görünür.
-6. **Yerleşim** (`src/treemap.rs`): Squarified treemap algoritması alanı boyutlarla orantılı kutulara böler. Komşu kutular aynı kenar değerini paylaştığı için hücrelere yuvarlanınca üst üste binmez.
-7. **Paylaşılan mantık**: Tarama, gezinme (`src/browser.rs`) ve yerleşim terminal ile pencerede aynıdır. Pencerenin durumu (`src/gui/model.rs`) çizimden ayrıdır ve penceresiz test edilir. Tarama ve arama arka planda çalışır.
+6. **Yerleşim** (`src/treemap.rs`, `src/sunburst.rs`): Squarified treemap algoritması alanı boyutlarla orantılı kutulara böler. Komşu kutular aynı kenar değerini paylaştığı için hücrelere yuvarlanınca üst üste binmez.
+7. **Paylaşılan mantık**: Tarama, gezinme (`src/browser.rs`) ve yerleşim terminal ile pencerede aynıdır. Pencerenin durumu (`src/gui/model.rs`) çizimden ayrıdır ve penceresiz test edilir. Tarama, arama, süzgeç ve dosya okuma arka planda çalışır.
+8. **Dosya türü** (`src/filetype.rs`): Yalnızca adın uzantısına bakılır, içerik okunmaz.
+9. **Aynı içerikli dosyalar** (`src/duplicates.rs`): Yalnızca istenince çalışır. 1 MiB ve üstü dosyalardan boyutu aynı olanların önce ilk 16 KiB'ı, sonra tamamı okunup 128 bitlik özetleri karşılaştırılır.
+10. **Kayıt** (`src/snapshot.rs`): Tarama, dosya içerikleri olmadan yol, boyut ve tarihleriyle ikili bir dosyaya yazılır. Açılırken her alan denetlenir; bozuk dosya hata verir.
 
 Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`. Pencere için son ikisine `--features gui` eklenir.
 
@@ -136,14 +164,19 @@ Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targe
 - macOS'ta `/` taranırsa `/Users` ayrı bir birimde olduğu için atlanabilir. Bunun yerine doğrudan `~` veya `/System/Volumes/Data` taranabilir.
 - iCloud'da duran, bu bilgisayara indirilmemiş klasörlerin listelenmesi, macOS'un bu listeleri indirmesine yol açabilir.
 - APFS veya Btrfs kopyaları (clone) ortak blokları paylaşsa bile her kopya tam boyutuyla sayılır. Anlık görüntüler ve silinmiş ama açık duran dosyalar görünmez; toplam bu yüzden `df` ile aynı olmayabilir.
-- Terminaldeki treemap yalnızca açık klasörün bir düzeyini çizer; iç içe görünüm yalnızca pencerede vardır. Bir hücreye sığmayan küçük girdiler kutu olarak görünmez ama listede yer alır.
+- Terminaldeki treemap yalnızca açık klasörün bir düzeyini çizer; iç içe görünüm, halka, renk kipleri ve yakınlaşma yalnızca pencerede vardır. Bir hücreye sığmayan küçük girdiler kutu olarak görünmez ama listede yer alır.
 - Kutuların alanı karakter hücrelerine yuvarlandığı için oranlar yaklaşıktır; kesin değerler listededir.
 - Bütün ağaç bellekte tutulur. Linux'ta yaklaşık 190 bin dosyalık bir taramada bellek kullanımı 53 MiB oldu; milyonlarca dosyada bu oranda artar.
 - Sistemin yol uzunluğu sınırını (Linux'ta 4096, macOS'ta 1024 bayt) aşan klasörler okunamayan olarak sayılır.
 - Pencere boyutunun değiştiği anda basılan bir tuş, kullanılan `crossterm` kütüphanesinin davranışı nedeniyle bir sonraki tuşa kadar işlenmeyebilir.
 - Pencere Linux'ta sanal ekranda (Xvfb, yazılımla çizim) denendi. Wayland'de ve gerçek ekran kartıyla denenmedi. Açık ve koyu renkler düğmeyle seçilerek görüldü; sistem temasının değişmesi denenmedi. Elle seçilen renk kaydedilmez, pencere yeniden açılınca sistemin teması geçerlidir.
-- Klasör seçme penceresi Linux'ta masaüstü portalı ister. Deneme ortamında portal olmadığı için yalnızca hata iletisi görüldü. Dosya yöneticisini açma sahte bir `xdg-open` ile denendi.
+- Klasör ve dosya seçme pencereleri Linux'ta masaüstü portalı ister. Deneme ortamında portal olmadığı için kaydetme, açma, karşılaştırma ve CSV sahte bir portalla denendi, gerçek seçme penceresi görülmedi. Dosya yöneticisini açma sahte bir `xdg-open` ile denendi.
 - Arama kutusu basittir: imleç hep sondadır, metin seçilemez ve Çince gibi dillerin giriş yöntemleri desteklenmez. En büyük 1000 eşleşme listelenir.
-- Pencerede alanı 24 pikselkareden küçük kalan girdiler çizilmez, yerleri boş kalır.
-- Terminalde fare desteği ve arama yoktur; sonuç kaydedilip yeniden açılamaz. Boyutlar 1024 tabanlıdır (KiB, MiB); Finder 1000 tabanlı gösterdiği için sayılar farklı görünür.
+- Pencerede haritada 24 pikselkareden, halkada tam turun yaklaşık binde birinden küçük kalan girdiler çizilmez, yerleri boş kalır. Halka en çok 5 düzey gösterir; daha derine tıklayarak inilebilir.
+- Yakınlaşma yalnızca açık çizimde görünen klasörler arasında olur; uzak bir klasöre atlanınca görünüm doğrudan değişir.
+- Yeniden oluşturulabilen klasörler adlarından tanınır (`node_modules`, `.cache`, yanında `Cargo.toml` olan `target` gibi). Bu yalnızca bir ipucudur, silmeden önce içine bakılmalıdır.
+- Aynı içerik araması 1 MiB'tan küçük dosyalara bakmaz. APFS kopyaları gerçekte ortak blok paylaşıyorsa birini silmek yer açmayabilir. Buluttan indirilmemiş dosyaları okumak onların indirilmesine yol açabilir. Süzgeç veya tarama değişince sonuç silinir, arama yeniden başlatılmalıdır.
+- Karşılaştırma yalnızca aynı klasörün taramaları arasında yapılır. Taşınan veya adı değişen dosya bir yerde silinmiş, öbüründe yeni görünür.
+- Kayıt dosyası şifresizdir ve bütün dosya adlarını içerir. Yaş, son değişiklik zamanından (mtime) hesaplanır ve tarihler UTC'dir.
+- Terminalde program fareyi kullandığı için metin seçmek çoğu terminalde `Shift` (macOS Terminal'de `Fn`, iTerm2'de `Option`) basılı tutularak yapılır. Boyutlar 1024 tabanlıdır (KiB, MiB); Finder 1000 tabanlı gösterdiği için sayılar farklı görünür.
 - Yanıt vermeyen bir ağ diskinde düz mod bekler; `Ctrl-C` ile durdurabilirsiniz.
