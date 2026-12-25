@@ -263,3 +263,31 @@ fn a_program_in_an_app_opens_the_window_instead_of_scanning() {
     assert_eq!((code, stdout.as_str()), (Some(1), ""));
     assert!(stderr.contains(expected), "{stderr}");
 }
+
+/// Asks for a window in an environment without a display.
+#[cfg(all(feature = "gui", target_os = "linux"))]
+fn window_without_display() -> Command {
+    let mut command = atlas_disk();
+    command.arg("--choose-folder").env_remove("DISPLAY").env_remove("WAYLAND_DISPLAY");
+    command
+}
+
+#[test]
+#[cfg(all(feature = "gui", target_os = "linux"))]
+fn a_window_without_a_display_is_an_error() {
+    let (code, _, stderr) = run(&mut window_without_display());
+    assert_eq!(code, Some(1));
+    assert!(stderr.contains("there is no display"), "{stderr}");
+}
+
+#[test]
+#[cfg(all(feature = "gui", target_os = "linux"))]
+fn an_unreachable_display_is_an_error() {
+    let folder = TempDir::new().unwrap();
+    let nowhere = folder.path().join("no-such-socket");
+    let mut command = window_without_display();
+    command.env("WAYLAND_DISPLAY", nowhere).env("XDG_RUNTIME_DIR", folder.path());
+    let (code, _, stderr) = run(&mut command);
+    assert_eq!(code, Some(1));
+    assert!(stderr.contains("could not open the window"), "{stderr}");
+}
