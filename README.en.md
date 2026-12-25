@@ -8,11 +8,11 @@ atlas-disk shows what takes up disk space. It scans a folder with several thread
 
 It never changes or deletes what it scans. It writes a file only when you ask for one, only to the name that you give, and never over an existing file. It does not use the network.
 
-![The atlas-disk window: rings of folders in the middle, the open folder at the left, the selected entry at the right](docs/ekran.png)
+![The atlas-disk window: the open folder as a list at the left, a map of nested boxes in the middle, details of the selected entry below it](docs/ekran.png)
 
 ## Features
 
-- Rings or a nested treemap, coloured by file type, age or depth
+- A nested treemap or rings, coloured by file type, age or depth
 - Largest files, large files that nobody changed for a year, totals by file type
 - Files with the same contents, compared by size first and then by hash
 - Folders that programs can create again, such as `node_modules`, `target` and caches
@@ -51,7 +51,8 @@ atlas-disk --compare january.atlas ~        # what grew since then
 
 ## Limits
 
-- It was developed and used on Linux. For macOS only the compiler checks passed; it was not run there.
+- Tried on macOS 27.3, Apple M4: text, JSON and CSV output, saved scans, comparison, the terminal screen, and the window with its menus, shortcuts and dialogs. Totals were the same as those of `du`. Not tried there: "Show in Finder", full screen, protected and iCloud folders, and a scan of `/`.
+- The window in its present look, and its message when no display can be reached, have not been run on Linux yet. The terminal part was developed and used on Linux.
 - Sizes are allocated blocks, like `du`. Hard links count once. Copies that share blocks (APFS, Btrfs) count in full.
 - File types come from the ending of the name. The list of folders that can be created again is only a hint, based on names. Look before you delete.
 - The search for equal files skips files below 1 MiB.

@@ -8,7 +8,7 @@ Diskte yer kaplayanları görsel gösterir (küçük GrandPerspective). Bir klas
 
 Program taradığı hiçbir dosyayı silmez veya değiştirmez. Yalnızca siz isterseniz, adını sizin verdiğiniz yeni bir dosyaya tarama veya tablo yazar; var olan dosyanın üzerine yazmaz. Ağa bağlanmaz.
 
-![atlas-disk penceresi, açık renkler: ortada halka görünümü, solda klasörün içindekiler, sağda seçili öğe](docs/ekran.png)
+![atlas-disk penceresi, açık renkler: solda klasörün içindekiler, ortada iç içe kutulardan oluşan harita, altta seçili öğenin ayrıntıları](docs/ekran.png)
 
 ## Kurulum
 
@@ -121,16 +121,16 @@ atlas-disk --gui ~/Projects   # klasörü tarayıp gösterir
 atlas-disk --choose-folder    # klasörü pencerede seçtirir
 ```
 
-Çizim pencereyi baştan başa kaplar, paneller üstünde yüzer.
+Üstte araç çubuğu, solda liste, ortada çizim, altta seçili öğenin ayrıntıları durur. En alttaki satır taramanın toplamını, süren işi ve okunamayan klasörleri gösterir.
 
-- **Halka ve harita:** Halka görünümünde her halka bir düzey daha derindir, ortada açık klasörün boyutu durur. Harita görünümü iç içe treemap'tir. Klasöre tıklayınca içine yakınlaşılır; halkanın ortasına tıklayınca üst klasöre dönülür. Dosyaya tıklayınca bulunduğu klasör açılır ve dosya seçilir.
-- **Renkler:** Dosya türünü, son değişikliğin yaşını veya derinliği gösterir; anlamları alttaki çubukta yazar. Klasörler en çok yer kaplayan türün ve en yeni değişikliğin rengini alır.
-- **Paneller** (soldaki düğmeler veya `1`-`8`): klasörün içindekiler, en büyük dosyalar, büyük ve eski dosyalar, türlere göre dağılım, yeniden oluşturulabilenler, aynı içerikliler, karşılaştırma ve süzgeç. Bir satıra tıklayınca öğe çizimde gösterilir; bir türe tıklayınca yalnızca o türün dosyaları kalır.
-- **Kaydetme:** Sağ üstteki düğmeler taramayı kaydeder, kaydedilmiş taramayı açar ve gösterileni CSV olarak yazar.
+- **Harita ve halka:** Pencere haritayla açılır. Her kutu bir dosya veya klasördür, alanı diskte kapladığı yerle orantılıdır; klasörlerin içindekiler kendi çerçevelerinin içinde çizilir. Halka görünümünde her halka bir düzey daha derindir, ortada açık klasörün boyutu durur. Klasöre tıklayınca içine yakınlaşılır; halkanın ortasına tıklayınca üst klasöre dönülür. Dosyaya tıklayınca bulunduğu klasör açılır ve dosya seçilir.
+- **Renkler:** Dosya türünü, son değişikliğin yaşını veya derinliği gösterir; anlamları çizimin altında yazar. Haritada yalnızca dosyalar ve içi çizilemeyecek kadar küçük klasörler renklidir. Klasörler en çok yer kaplayan türün ve en yeni değişikliğin rengini alır.
+- **Listeler** (listenin üstündeki düğmeler veya `1`-`8`): klasörün içindekiler, en büyük dosyalar, büyük ve eski dosyalar, türlere göre dağılım, yeniden oluşturulabilenler, aynı içerikliler, karşılaştırma ve süzgeç. Bir satıra tıklayınca öğe çizimde gösterilir; bir türe tıklayınca yalnızca o türün dosyaları kalır. Araç çubuğunun başındaki düğme listeyi gizler ve gösterir.
+- **Menü:** Sağ üstteki üç noktalı düğmede taramayı kaydetme, kaydedilmiş taramayı açma, karşılaştırma, CSV olarak yazma ve renk seçimi bulunur. macOS'ta aynı komutlar menü çubuğundaki File ve View menülerinde de vardır.
 - **Arama:** Bütün taramada ada göre yapılır; büyük küçük harf ve aksan fark etmez ("sarki" yazınca "Şarkı" bulunur).
 - Yeniden taramada bulunduğunuz klasör korunur. Tarama iptal edilirse önceki sonuç ekranda kalır.
-- Dar pencerede paneller çizimin üstünü kaplar, seçili öğenin kartı gizlenir.
-- Renkler sistemin açık veya koyu temasını izler; sağ üstteki düğmeyle elle de seçilebilir.
+- 760 noktadan dar pencerede liste çizimin yerini alır. Alçak pencerede ayrıntılar ve renklerin anlamı gizlenir.
+- Renkler sistemin açık veya koyu temasını izler; menüden elle de seçilebilir.
 
 ![atlas-disk penceresi, koyu renkler: harita görünümü](docs/ekran-koyu.png)
 
@@ -139,8 +139,8 @@ atlas-disk --choose-folder    # klasörü pencerede seçtirir
 | oklar, `h` `j` `k` `l`, `Enter`, `Backspace` | Terminaldeki gibi gezinir |
 | `Cmd+F` veya `/` | Arar, `Esc` aramayı kapatır |
 | `Cmd+R` veya `r` | Yeniden tarar, `Esc` taramayı iptal eder |
-| `1`-`8` | Panelleri açar ve kapatır, `Esc` de kapatır |
-| `v`, `c` | Görünümü (halka, harita) ve renklerin anlamını değiştirir |
+| `1`-`8` | Listeleri açar ve kapatır, `Esc` de kapatır |
+| `v`, `c` | Görünümü (harita, halka) ve renklerin anlamını değiştirir |
 | `Cmd+O` | Taranacak klasörü seçtirir |
 | `Cmd+S`, `Cmd+Shift+O` | Taramayı kaydeder, kaydedilmiş taramayı açar |
 | `Cmd+D` | Karşılaştırılacak kaydı seçtirir |
@@ -152,7 +152,7 @@ atlas-disk --choose-folder    # klasörü pencerede seçtirir
 
 Linux'ta `Cmd` yerine `Ctrl` kullanılır. Kısayollar düğmelerin ipuçlarında da yazar.
 
-Simgeler [Lucide](https://lucide.dev) kümesindendir (ISC lisansı, `assets/icons/LICENSE`) ve programın içine gömülüdür. Linux'ta kuruluysa Inter, yoksa Noto Sans, Cantarell veya DejaVu Sans yazı tipi kullanılır; ekran görüntüleri Inter ile alındı.
+Simgeler [Lucide](https://lucide.dev) kümesindendir (ISC lisansı, `assets/icons/LICENSE`) ve programın içine gömülüdür. Linux'ta kuruluysa Inter, yoksa Noto Sans, Cantarell veya DejaVu Sans yazı tipi kullanılır. Ekran görüntüleri macOS'ta alındı, içindeki klasör uydurmadır.
 
 ## JSON çıktısı
 
@@ -177,9 +177,10 @@ Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targe
 
 ## Sınırlar
 
-- **macOS'ta denenmedi.** `atlas-disk.app` ile çift tıklayarak açılış da yalnızca aynı klasör yapısıyla Linux'ta denendi. Program Linux'ta geliştirildi ve çalıştırıldı. macOS (Apple Silicon) için yalnızca kodun derleyici denetiminden (`cargo clippy --target aarch64-apple-darwin`) geçtiği görüldü. Pencere için bu denetimde GPUI'nin Mac'te üretilen gölgelendirici dosyası boş konuldu. Platforma özgü tek kod Finder'ı açan `src/gui/reveal.rs`; aşağıdaki macOS maddeleri de sistemin bilinen davranışına dayanır.
+- **macOS'ta denenenler** (macOS 27.3, Apple M4): Düz mod, `--json`, `--csv`, `--show`, `--save`, `--open`, `--compare` ve terminal ekranı. Toplamlar `/usr/share`, `/usr/lib` ve bir deneme klasöründe `du` ile aynı çıktı; APFS kopyası, sabit bağlantı, sembolik bağlantı, okunamayan klasör ve iki farklı Unicode biçimindeki Türkçe adlar denendi. Kullanıcı klasörlerine, disklere ve geçici klasöre yazmanın yasaklandığı bir ortamda `--json`, `--csv` ve aynı içerik araması yine tamamlandı; taranan dosyaların tarihleri ve boyutları değişmedi. Pencerede açık ve koyu renkler, dar pencere, menü çubuğu, `Cmd` kısayolları, klasör seçme ve kaydetme pencereleri denendi; pencere kapanınca program da bitti.
+- macOS'ta denenmeyenler: Finder'da gösterme, tam ekran, sistem teması değişirken pencerenin açık olması, korumalı ve iCloud klasörleri ve `/` taraması. Aşağıdaki maddelerden bunlarla ilgili olanlar sistemin bilinen davranışına dayanır.
 - macOS'ta `~/Library` gibi korumalı klasörler, terminale "Tam Disk Erişimi" izni verilmediyse okunamayanlar arasında görünebilir.
-- macOS'ta `/` taranırsa `/Users` ayrı bir birimde olduğu için atlanabilir. Bunun yerine doğrudan `~` veya `/System/Volumes/Data` taranabilir.
+- macOS'ta `/` taraması denenmedi. macOS 27.3'te `/`, `/Users` ve `/System/Volumes/Data` aynı aygıt numarasını taşıdığı için `/Users` atlanmaz ve iki yolda da görünse bir kez sayılması beklenir; hangi yolun altında görüneceği belli değildir. Doğrudan `~` taranabilir.
 - iCloud'da duran, bu bilgisayara indirilmemiş klasörlerin listelenmesi, macOS'un bu listeleri indirmesine yol açabilir.
 - APFS veya Btrfs kopyaları (clone) ortak blokları paylaşsa bile her kopya tam boyutuyla sayılır. Anlık görüntüler ve silinmiş ama açık duran dosyalar görünmez; toplam bu yüzden `df` ile aynı olmayabilir.
 - Terminaldeki treemap yalnızca açık klasörün bir düzeyini çizer; iç içe görünüm, halka, renk kipleri ve yakınlaşma yalnızca pencerede vardır. Bir hücreye sığmayan küçük girdiler kutu olarak görünmez ama listede yer alır.
@@ -187,9 +188,9 @@ Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targe
 - Bütün ağaç bellekte tutulur. Linux'ta yaklaşık 190 bin dosyalık bir taramada bellek kullanımı 53 MiB oldu; milyonlarca dosyada bu oranda artar.
 - Sistemin yol uzunluğu sınırını (Linux'ta 4096, macOS'ta 1024 bayt) aşan klasörler okunamayan olarak sayılır.
 - Pencere boyutunun değiştiği anda basılan bir tuş, kullanılan `crossterm` kütüphanesinin davranışı nedeniyle bir sonraki tuşa kadar işlenmeyebilir.
-- Pencere Linux'ta sanal ekranda (Xvfb, yazılımla çizim) denendi. Wayland'de ve gerçek ekran kartıyla denenmedi. Açık ve koyu renkler düğmeyle seçilerek görüldü; sistem temasının değişmesi denenmedi. Elle seçilen renk kaydedilmez, pencere yeniden açılınca sistemin teması geçerlidir.
+- Pencerenin eski görünümü Linux'ta sanal ekranda (Xvfb, yazılımla çizim) denendi. Bugünkü görünüm ve ekran sunucusuna ulaşılamadığında verilen hata iletisi Linux'ta henüz çalıştırılmadı; hata iletisinin testi CI'da çalışır. Wayland'de ve gerçek ekran kartıyla denenmedi. Elle seçilen renk kaydedilmez, pencere yeniden açılınca sistemin teması geçerlidir.
 - Pencere açıkken ekran kartı sürücüsü kendi önbelleğini yazabilir (Linux'ta `~/.cache/mesa_shader_cache`). Program bunu denetlemez; terminal kullanımında hiçbir şey yazılmaz.
-- Klasör ve dosya seçme pencereleri Linux'ta masaüstü portalı ister. Deneme ortamında portal olmadığı için kaydetme, açma, karşılaştırma ve CSV sahte bir portalla denendi, gerçek seçme penceresi görülmedi. Dosya yöneticisini açma sahte bir `xdg-open` ile denendi.
+- Klasör ve dosya seçme pencereleri Linux'ta masaüstü portalı ister. Linux'taki deneme ortamında portal olmadığı için kaydetme, açma, karşılaştırma ve CSV sahte bir portalla denendi, gerçek seçme penceresi orada görülmedi. Dosya yöneticisini açma sahte bir `xdg-open` ile denendi.
 - Arama kutusu basittir: imleç hep sondadır, metin seçilemez ve Çince gibi dillerin giriş yöntemleri desteklenmez. En büyük 1000 eşleşme listelenir.
 - Pencerede haritada 24 pikselkareden, halkada tam turun yaklaşık binde birinden küçük kalan girdiler çizilmez, yerleri boş kalır. Halka en çok 5 düzey gösterir; daha derine tıklayarak inilebilir.
 - Yakınlaşma yalnızca açık çizimde görünen klasörler arasında olur; uzak bir klasöre atlanınca görünüm doğrudan değişir.
