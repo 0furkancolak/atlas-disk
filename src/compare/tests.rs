@@ -17,7 +17,9 @@ fn tree(top: &[(&str, u64)], sub: &[(&str, u64)]) -> Tree {
 }
 
 fn summary(old: &Tree, new: &Tree) -> Vec<(String, u64, u64)> {
-    let describe = |change: Change| (change.path.to_string_lossy().into_owned(), change.before, change.after);
+    // Windows joins the names with a backslash.
+    let shown = |path: PathBuf| path.to_string_lossy().replace('\\', "/");
+    let describe = |change: Change| (shown(change.path), change.before, change.after);
     changes(old, new).into_iter().map(describe).collect()
 }
 
