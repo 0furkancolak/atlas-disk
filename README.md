@@ -27,6 +27,8 @@ scoop bucket add 0furkancolak https://github.com/0furkancolak/scoop-bucket
 scoop install atlas-disk
 ```
 
+Kurulum dosyaları [son sürümün sayfasında](https://github.com/0furkancolak/atlas-disk/releases/latest): Mac için `.dmg`, Windows için `-setup.exe`, Debian ve Ubuntu için `.deb`. Windows dosyası imzasız olduğu için ilk açılışta uyarı çıkar.
+
 **Hazır paket.** Paketler [Releases](https://github.com/0furkancolak/atlas-disk/releases) sayfasından elle de indirilebilir.
 
 - macOS: `atlas-disk.app` dosyasını Uygulamalar klasörüne taşıyıp çift tıklayabilirsiniz. Program hangi klasörün taranacağını sorar. Paket Apple Silicon ve Intel işlemcide çalışır, imzalı ve Apple onaylıdır. Paketteki `atlas-disk` dosyası aynı programın komut satırı içindir.
@@ -222,4 +224,4 @@ Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targe
 
 ## Lisans
 
-[MIT](LICENSE). Kullanılan kütüphanelerin ve simgelerin lisansları [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) dosyasındadır. Güvenlik sorunları için [SECURITY.md](SECURITY.md), değişiklikler için [CHANGELOG.md](CHANGELOG.md) dosyasına bakabilirsiniz.
+[Apache-2.0](LICENSE). Kullanılan kütüphanelerin ve simgelerin lisansları [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) dosyasındadır. Güvenlik sorunları için [SECURITY.md](SECURITY.md), değişiklikler için [CHANGELOG.md](CHANGELOG.md) dosyasına bakabilirsiniz.

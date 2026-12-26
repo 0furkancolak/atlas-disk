@@ -1,9 +1,9 @@
 [package]
 name = "atlas-disk"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 description = "Shows what takes up disk space, in the terminal or as a map in a window"
-license = "MIT"
+license = "Apache-2.0"
 repository = "https://github.com/0furkancolak/atlas-disk"
 readme = "README.md"
 keywords = ["disk", "usage", "treemap", "sunburst", "tui"]

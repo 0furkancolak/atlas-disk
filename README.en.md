@@ -36,6 +36,8 @@ scoop bucket add 0furkancolak https://github.com/0furkancolak/scoop-bucket
 scoop install atlas-disk
 ```
 
+Installers are on [the page of the latest release](https://github.com/0furkancolak/atlas-disk/releases/latest): `.dmg` for Mac, `-setup.exe` for Windows, `.deb` for Debian and Ubuntu. The Windows file is not signed, so Windows warns when it is opened.
+
 The packages can also be downloaded by hand from the [Releases](https://github.com/0furkancolak/atlas-disk/releases) page.
 
 - macOS: move `atlas-disk.app` to Applications and double-click it. The package runs on Apple Silicon and Intel, and is signed and approved by Apple.
@@ -83,4 +85,4 @@ The Turkish [README](README.md) has the complete list of options, keys and limit
 
 ## Licence
 
-[MIT](LICENSE). The licences of the libraries and icons are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt). See [SECURITY.md](SECURITY.md) for reporting a security problem.
+[Apache-2.0](LICENSE). The licences of the libraries and icons are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt). See [SECURITY.md](SECURITY.md) for reporting a security problem.

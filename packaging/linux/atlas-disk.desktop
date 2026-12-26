@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=atlas-disk
+Name=Atlas Disk
 Comment=See what takes up disk space
 Comment[tr]=Diskte yer kaplayanları gösterir
 Exec=atlas-disk --choose-folder

@@ -5,7 +5,7 @@
     <key>CFBundleIdentifier</key>
     <string>io.github.0furkancolak.atlas-disk</string>
     <key>CFBundleName</key>
-    <string>atlas-disk</string>
+    <string>Atlas Disk</string>
     <key>CFBundleExecutable</key>
     <string>atlas-disk</string>
     <key>CFBundleIconFile</key>
