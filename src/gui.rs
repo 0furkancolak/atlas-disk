@@ -1,6 +1,8 @@
 //! The window. It shares the scan, the browser and the treemap layout with the terminal.
 
 mod chart;
+#[cfg(windows)]
+mod console;
 mod display;
 mod duplicate_search;
 mod fonts;
@@ -48,6 +50,8 @@ pub fn run(content: Content, earlier: Option<Snapshot>) -> io::Result<()> {
         let problem = "there is no display to open a window on (DISPLAY and WAYLAND_DISPLAY are not set)";
         return Err(io::Error::other(problem));
     }
+    #[cfg(windows)]
+    console::close_if_unshared();
     display::application().run(move |cx: &mut App| {
         quit_with_the_window(cx);
         bind_shortcuts(cx);

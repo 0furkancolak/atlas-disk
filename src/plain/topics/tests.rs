@@ -2,6 +2,12 @@ use super::*;
 use crate::scan::{Filesystems, Target};
 use crate::tree::NodeKind;
 
+/// The way in which a list shows a path below `/data`.
+fn shown(text: &str) -> String {
+    let separator = std::path::MAIN_SEPARATOR_STR;
+    text.replace("/data/", &format!("/data{separator}")).replace("modules/", &format!("modules{separator}"))
+}
+
 const MIB: u64 = 1024 * 1024;
 
 fn report(film_size: u64) -> ScanReport {
@@ -23,7 +29,7 @@ fn written(topic: Topic, count: usize) -> String {
 fn files_are_listed_with_their_size_and_day() {
     let expected =
         "    3.0 MiB  1970-01-01  /data/film.mkv\n    1.0 MiB  1970-01-01  /data/node_modules/index.js\n";
-    assert_eq!(written(Topic::Files, 9), expected);
+    assert_eq!(written(Topic::Files, 9), shown(expected));
     assert_eq!(written(Topic::OldFiles, 1).lines().count(), 1);
 }
 
@@ -37,7 +43,7 @@ fn types_have_a_share_of_the_whole() {
 fn cleanup_says_that_nothing_was_deleted() {
     let text = written(Topic::Cleanup, 9);
     for part in ["1.0 MiB in 1 folder", "Nothing was deleted", "/data/node_modules", "npm install"] {
-        assert!(text.contains(part), "{part:?} is missing in\n{text}");
+        assert!(text.contains(&shown(part)), "{part:?} is missing in\n{text}");
     }
 }
 
@@ -51,7 +57,7 @@ fn a_comparison_shows_the_total_and_each_change() {
     let mut output = Vec::new();
     write_changes(&saved(report(MIB)), &report(3 * MIB), 9, &mut output).unwrap();
     let expected = "+2.0 MiB since 1970-01-01, 1 grew or are new, 0 shrank or are gone\n\n    +2.0 MiB  /data/film.mkv\n";
-    assert_eq!(String::from_utf8(output).unwrap(), expected);
+    assert_eq!(String::from_utf8(output).unwrap(), shown(expected));
 }
 
 #[test]

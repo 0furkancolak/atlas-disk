@@ -1,4 +1,5 @@
 //! Runs the real program in a pseudo terminal and uses it like a person would.
+#![cfg(unix)]
 
 mod session;
 

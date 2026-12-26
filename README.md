@@ -12,9 +12,25 @@ Program taradığı hiçbir dosyayı silmez veya değiştirmez. Yalnızca siz is
 
 ## Kurulum
 
-**Hazır paket.** Sürüm yayımlandığında macOS (Apple Silicon) ve Linux (x86_64) paketleri [Releases](https://github.com/0furkancolak/atlas-disk/releases) sayfasında olur.
+**macOS**, [Homebrew](https://brew.sh) ile. Paket Apple Silicon ve Intel işlemcide çalışır:
 
-- macOS: `atlas-disk.app` dosyasını Uygulamalar klasörüne taşıyıp çift tıklayabilirsiniz. Program hangi klasörün taranacağını sorar. Paket Apple imzası taşımıyorsa macOS ilk açılışı engeller; Sistem Ayarları → Gizlilik ve Güvenlik altındaki "Yine de Aç" düğmesiyle izin verebilirsiniz. Paketteki `atlas-disk` dosyası aynı programın komut satırı içindir.
+```sh
+brew install --cask 0furkancolak/tap/atlas-disk
+```
+
+**Linux** için paket Releases sayfasındadır.
+
+**Windows**, [Scoop](https://scoop.sh) ile:
+
+```powershell
+scoop bucket add 0furkancolak https://github.com/0furkancolak/scoop-bucket
+scoop install atlas-disk
+```
+
+**Hazır paket.** Paketler [Releases](https://github.com/0furkancolak/atlas-disk/releases) sayfasından elle de indirilebilir.
+
+- macOS: `atlas-disk.app` dosyasını Uygulamalar klasörüne taşıyıp çift tıklayabilirsiniz. Program hangi klasörün taranacağını sorar. Paket Apple Silicon ve Intel işlemcide çalışır, imzalı ve Apple onaylıdır. Paketteki `atlas-disk` dosyası aynı programın komut satırı içindir.
+- Windows (x86_64): `atlas-disk.exe` dosyasını `PATH` üzerindeki bir klasöre kopyalayabilirsiniz. Pencere `atlas-disk --gui` ile açılır. Paket imzasızdır, elle indirilirse Windows ilk açılışta uyarır.
 - Linux: `atlas-disk` dosyasını `~/.local/bin` klasörüne, `share` klasörünün içindekileri `~/.local/share` klasörüne kopyalayabilirsiniz. Program böylece uygulama menüsünde de görünür. Çalışması için `libfontconfig1`, `libxkbcommon-x11-0` ve bir Vulkan sürücüsü (örneğin `mesa-vulkan-drivers`) gerekir.
 
 **Kaynaktan.** Güncel kararlı Rust gerekir (1.101 ile denendi):
@@ -112,7 +128,7 @@ Sığmayan adlar `…` ile kısaltılır, sığmayan boyutlar kutuya yazılmaz. 
 
 Süzgeç; treemap, pencere ve bütün çıktılar için geçerlidir. `--save` ise her zaman taramanın tamamını kaydeder.
 
-Çıkış kodları: `0` başarılı, `1` verilen klasör veya dosya yok, okunamıyor ya da yazılamıyor, `2` hatalı argüman, `130` tarama treemap ekranında iptal edildi. Program sinyalle durdurulursa kabuk iki modda da 128 + sinyal numarasını gösterir: HUP 129, INT 130, QUIT 131, TERM 143.
+Çıkış kodları: `0` başarılı, `1` verilen klasör veya dosya yok, okunamıyor ya da yazılamıyor, `2` hatalı argüman, `130` tarama treemap ekranında iptal edildi. Program sinyalle durdurulursa kabuk iki modda da 128 + sinyal numarasını gösterir: HUP 129, INT 130, QUIT 131, TERM 143. Windows'ta `Ctrl+Break` ile durdurulan program `0xC000013A` koduyla biter.
 
 ## Pencere
 
@@ -145,14 +161,14 @@ atlas-disk --choose-folder    # klasörü pencerede seçtirir
 | `Cmd+S`, `Cmd+Shift+O` | Taramayı kaydeder, kaydedilmiş taramayı açar |
 | `Cmd+D` | Karşılaştırılacak kaydı seçtirir |
 | `Cmd+E` | Gösterileni CSV olarak yazar |
-| `Cmd+Shift+R` | Seçili girdiyi Finder'da gösterir; Linux'ta klasörünü açar |
+| `Cmd+Shift+R` | Seçili girdiyi Finder'da, Windows'ta Explorer'da gösterir; Linux'ta klasörünü açar |
 | `Cmd+T` | Renkleri değiştirir: sistem, açık, koyu |
 | `Tab`, `Shift+Tab` | Düğmeler arasında gezinir, `Enter` basar |
 | `Cmd+Q`, `Cmd+W` | Kapatır |
 
-Linux'ta `Cmd` yerine `Ctrl` kullanılır. Kısayollar düğmelerin ipuçlarında da yazar.
+Linux ve Windows'ta `Cmd` yerine `Ctrl` kullanılır. Kısayollar düğmelerin ipuçlarında da yazar.
 
-Simgeler [Lucide](https://lucide.dev) kümesindendir (ISC lisansı, `assets/icons/LICENSE`) ve programın içine gömülüdür. Linux'ta kuruluysa Inter, yoksa Noto Sans, Cantarell veya DejaVu Sans yazı tipi kullanılır. Ekran görüntüleri macOS'ta alındı, içindeki klasör uydurmadır.
+Simgeler [Lucide](https://lucide.dev) kümesindendir (ISC lisansı, `assets/icons/LICENSE`) ve programın içine gömülüdür. Linux'ta kuruluysa Inter, yoksa Noto Sans, Cantarell veya DejaVu Sans, Windows'ta Segoe UI yazı tipi kullanılır. Ekran görüntüleri macOS'ta alındı, içindeki klasör uydurmadır.
 
 ## JSON çıktısı
 
@@ -161,9 +177,9 @@ Simgeler [Lucide](https://lucide.dev) kümesindendir (ISC lisansı, `assets/icon
 ## Nasıl çalışır
 
 1. **Tarama** (`src/scan.rs`): İşlemci sayısına göre 4 ile 16 arası iş parçacığı ortak bir kuyruktan klasör alır, okur ve bulduğu alt klasörleri kuyruğa ekler.
-2. **Boyut**: Dosyanın görünen boyutu değil, diskte ayrılan yer (`st_blocks × 512`) sayılır. Klasörlerin kendi kayıtları da toplama girer; sonuç `du -s` ile aynıdır.
+2. **Boyut**: Dosyanın görünen boyutu değil, diskte ayrılan yer (`st_blocks × 512`) sayılır. Klasörlerin kendi kayıtları da toplama girer; sonuç `du -s` ile aynıdır. Windows'ta dosyanın ayrılan blokları, sıkıştırılmış ve seyrek (sparse) dosyalarda ise gerçekten saklanan bayt sayısı alınır; bir dosyanın ek veri akışları (alternate data stream) sayılmaz.
 3. **Tekrarlar**: Sabit bağlantılı (hard link) dosya bir kez, yolu alfabetik olarak en küçük olan yerde sayılır; diğerleri `(hard link)` etiketiyle 0 bayt görünür. Aynı klasör iki yerde görünüyorsa (bind mount gibi) bir kez taranır.
-4. **Sınırların dışı**: Sembolik bağlantılar izlenmez; yalnızca komutta verdiğiniz klasörün kendisi bağlantı olabilir. Başka dosya sistemleri atlanır ve sayısı bildirilir.
+4. **Sınırların dışı**: Sembolik bağlantılar izlenmez; yalnızca komutta verdiğiniz klasörün kendisi bağlantı olabilir. Başka dosya sistemleri atlanır ve sayısı bildirilir. Windows'ta birleşim noktaları (junction) da izlenmez; bir klasöre bağlanmış sürücü başka dosya sistemi sayılır.
 5. **Hatalar**: Okunamayan alt klasörler taramayı durdurmaz; içlerine girildiğinde nedeni yazılır. Sayıları ekranda, ilk 10 tanesinin yolu ve nedeni program bitince görünür.
 6. **Yerleşim** (`src/treemap.rs`, `src/sunburst.rs`): Squarified treemap algoritması alanı boyutlarla orantılı kutulara böler. Komşu kutular aynı kenar değerini paylaştığı için hücrelere yuvarlanınca üst üste binmez.
 7. **Paylaşılan mantık**: Tarama, gezinme (`src/browser.rs`) ve yerleşim terminal ile pencerede aynıdır. Pencerenin durumu (`src/gui/model.rs`) çizimden ayrıdır ve penceresiz test edilir. Tarama, arama, süzgeç ve dosya okuma arka planda çalışır.
@@ -178,7 +194,9 @@ Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targe
 ## Sınırlar
 
 - **macOS'ta denenenler** (macOS 27.3, Apple M4): Düz mod, `--json`, `--csv`, `--show`, `--save`, `--open`, `--compare` ve terminal ekranı. Toplamlar `/usr/share`, `/usr/lib` ve bir deneme klasöründe `du` ile aynı çıktı; APFS kopyası, sabit bağlantı, sembolik bağlantı, okunamayan klasör ve iki farklı Unicode biçimindeki Türkçe adlar denendi. Kullanıcı klasörlerine, disklere ve geçici klasöre yazmanın yasaklandığı bir ortamda `--json`, `--csv` ve aynı içerik araması yine tamamlandı; taranan dosyaların tarihleri ve boyutları değişmedi. Pencerede açık ve koyu renkler, dar pencere, menü çubuğu, `Cmd` kısayolları, klasör seçme ve kaydetme pencereleri denendi; pencere kapanınca program da bitti.
-- macOS'ta denenmeyenler: Finder'da gösterme, tam ekran, sistem teması değişirken pencerenin açık olması, korumalı ve iCloud klasörleri ve `/` taraması. Aşağıdaki maddelerden bunlarla ilgili olanlar sistemin bilinen davranışına dayanır.
+- **Windows'ta** testler GitHub'ın Windows Server 2022 makinesinde, NTFS üzerinde koşar: sabit bağlantı, junction, sıkıştırılmış ve seyrek dosya, uzun yol ve okunamayan klasör. Pencere orada ekran kartı olmadan açılıp ekran görüntüsüne bakıldı. Programı orada elle kullanan olmadı. Explorer'da gösterme, klasör ve dosya seçme pencereleri, ağ diskleri, ReFS, klasöre bağlanmış sürücüler ve OneDrive klasörleri denenmedi.
+- Windows'ta terminalden açılan pencere, o terminal kapatılırsa kapanır.
+- macOS'ta denenmeyenler: Gerçek bir Intel Mac (Intel sürümü Rosetta ile denendi), Finder'da gösterme, tam ekran, sistem teması değişirken pencerenin açık olması, korumalı ve iCloud klasörleri ve `/` taraması. Aşağıdaki maddelerden bunlarla ilgili olanlar sistemin bilinen davranışına dayanır.
 - macOS'ta `~/Library` gibi korumalı klasörler, terminale "Tam Disk Erişimi" izni verilmediyse okunamayanlar arasında görünebilir.
 - macOS'ta `/` taraması denenmedi. macOS 27.3'te `/`, `/Users` ve `/System/Volumes/Data` aynı aygıt numarasını taşıdığı için `/Users` atlanmaz ve iki yolda da görünse bir kez sayılması beklenir; hangi yolun altında görüneceği belli değildir. Doğrudan `~` taranabilir.
 - iCloud'da duran, bu bilgisayara indirilmemiş klasörlerin listelenmesi, macOS'un bu listeleri indirmesine yol açabilir.
@@ -197,6 +215,7 @@ Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targe
 - Yeniden oluşturulabilen klasörler adlarından tanınır (`node_modules`, `.cache`, yanında `Cargo.toml` olan `target` gibi). Bu yalnızca bir ipucudur, silmeden önce içine bakılmalıdır.
 - Aynı içerik araması 1 MiB'tan küçük dosyalara bakmaz. APFS kopyaları gerçekte ortak blok paylaşıyorsa birini silmek yer açmayabilir. Buluttan indirilmemiş dosyaları okumak onların indirilmesine yol açabilir. Süzgeç veya tarama değişince sonuç silinir, arama yeniden başlatılmalıdır.
 - Karşılaştırma yalnızca aynı klasörün taramaları arasında yapılır. Taşınan veya adı değişen dosya bir yerde silinmiş, öbüründe yeni görünür.
+- Kaydedilmiş tarama yalnızca yazıldığı tür sistemde açılır: Windows'ta yazılan Windows'ta, macOS veya Linux'ta yazılan bu ikisinde.
 - Kayıt dosyası şifresizdir ve bütün dosya adlarını içerir. Yaş, son değişiklik zamanından (mtime) hesaplanır ve tarihler UTC'dir.
 - Terminalde program fareyi kullandığı için metin seçmek çoğu terminalde `Shift` (macOS Terminal'de `Fn`, iTerm2'de `Option`) basılı tutularak yapılır. Boyutlar 1024 tabanlıdır (KiB, MiB); Finder 1000 tabanlı gösterdiği için sayılar farklı görünür.
 - Yanıt vermeyen bir ağ diskinde düz mod bekler; `Ctrl-C` ile durdurabilirsiniz.

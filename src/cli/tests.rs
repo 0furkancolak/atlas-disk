@@ -1,5 +1,4 @@
 use std::ffi::OsString;
-use std::os::unix::ffi::OsStringExt;
 use std::path::PathBuf;
 
 use super::*;
@@ -50,7 +49,10 @@ fn double_dash_allows_a_path_that_starts_with_a_dash() {
 
 #[test]
 fn accepts_a_path_that_is_not_utf8() {
-    let path = OsString::from_vec(vec![b'a', 0xff]);
+    #[cfg(unix)]
+    let path: OsString = std::os::unix::ffi::OsStringExt::from_vec(vec![b'a', 0xff]);
+    #[cfg(windows)]
+    let path: OsString = std::os::windows::ffi::OsStringExt::from_wide(&[0x61, 0xd800]);
     let Ok(Command::Scan(request)) = parse([path.clone()]) else { panic!("expected a scan") };
     assert_eq!(request.target.root, PathBuf::from(path));
 }

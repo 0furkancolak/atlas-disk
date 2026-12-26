@@ -420,7 +420,7 @@ dependencies = [
 
 [[package]]
 name = "atlas-disk"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "gpui",
  "gpui_platform",
@@ -429,6 +429,8 @@ dependencies = [
  "serde_json",
  "signal-hook",
  "tempfile",
+ "winapi-util",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

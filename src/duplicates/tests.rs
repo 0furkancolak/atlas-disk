@@ -1,5 +1,3 @@
-use std::os::unix::fs::symlink;
-
 use tempfile::TempDir;
 
 use super::*;
@@ -38,7 +36,8 @@ fn only_files_with_equal_contents_belong_together() {
     write(&root, "longer", &vec![7; LARGE + 1]);
     write(&root, "small1", b"x");
     write(&root, "small2", b"x");
-    symlink("a", root.path().join("link")).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink("a", root.path().join("link")).unwrap();
 
     let tree = tree(&root);
     let found = find(&tree, &Control::default());

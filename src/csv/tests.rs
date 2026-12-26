@@ -12,5 +12,6 @@ fn every_entry_is_one_row() {
     let expected = "path,kind,type,bytes,modified\n\
         \"/d\",folder,,6,1970-01-01\n\
         \"/d/a,\"\"b\"\"\u{fffd}.mp4\",file,Video,5,1970-01-02\n";
+    let expected = expected.replace("/d/a", &format!("/d{}a", std::path::MAIN_SEPARATOR));
     assert_eq!(String::from_utf8(output).unwrap(), expected);
 }

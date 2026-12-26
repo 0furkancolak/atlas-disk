@@ -23,6 +23,7 @@ fn holds_totals_folders_and_unreadable_paths() {
         vec![UnreadableFolder { path: PathBuf::from("/data/x"), error: io::Error::other("no \"right\"") }];
     let report = ScanReport { tree, files: 1, folders: 3, unreadable, skipped_mounts: 2 };
 
+    let below_data = |name: &str| Path::new("/data").join(name).to_str().unwrap().to_string();
     let expected = json!({
         "root": "/data",
         "bytes": u64::MAX / 2 + 5,
@@ -30,8 +31,8 @@ fn holds_totals_folders_and_unreadable_paths() {
         "folders": 3,
         "skipped_mounts": 2,
         "largest_folders": [
-            {"path": "/data/media", "bytes": u64::MAX / 2},
-            {"path": "/data/small", "bytes": 5},
+            {"path": below_data("media"), "bytes": u64::MAX / 2},
+            {"path": below_data("small"), "bytes": 5},
         ],
         "unreadable": [{"path": "/data/x", "error": "no \"right\""}],
     });

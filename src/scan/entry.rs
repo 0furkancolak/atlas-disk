@@ -1,18 +1,22 @@
-//! What the scan needs to know about one file. The same on macOS and Linux.
+//! What the scan needs to know about one file.
 
 use std::ffi::OsString;
-use std::fs::{DirEntry, Metadata};
+use std::fs::DirEntry;
 use std::io;
-use std::os::unix::fs::MetadataExt;
+use std::path::Path;
 
-/// `st_blocks` counts in this unit, whatever the block size of the file system is.
-const BLOCK_SIZE: u64 = 512;
+#[cfg(unix)]
+#[path = "entry/unix.rs"]
+mod system;
+#[cfg(windows)]
+#[path = "entry/windows.rs"]
+mod system;
 
 /// Identifies a file or folder: all its hard links share the same value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FileId {
     pub device: u64,
-    pub inode: u64,
+    pub number: system::FileNumber,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,31 +39,16 @@ pub struct Entry {
 impl Entry {
     /// Describes the entry itself; symbolic links are not followed.
     pub fn read(item: &DirEntry) -> io::Result<Self> {
-        let metadata = item.metadata()?;
-        Ok(Self {
-            name: item.file_name(),
-            kind: kind(&metadata),
-            id: file_id(&metadata),
-            allocated: allocated_size(&metadata),
-            modified: metadata.mtime(),
-        })
+        system::describe(&item.path(), &item.metadata()?, item.file_name())
+    }
+
+    /// Describes the folder that is scanned. It carries its full path as its name.
+    pub fn read_root(path: &Path) -> io::Result<Self> {
+        system::describe(path, &path.symlink_metadata()?, readable_path(path).into_os_string())
     }
 }
 
-fn kind(metadata: &Metadata) -> EntryKind {
-    if metadata.is_dir() {
-        EntryKind::Folder
-    } else if metadata.nlink() > 1 {
-        EntryKind::HardLinkedFile
-    } else {
-        EntryKind::File
-    }
-}
+pub use system::readable_path;
 
-pub fn file_id(metadata: &Metadata) -> FileId {
-    FileId { device: metadata.dev(), inode: metadata.ino() }
-}
-
-pub fn allocated_size(metadata: &Metadata) -> u64 {
-    metadata.blocks().saturating_mul(BLOCK_SIZE)
-}
+#[cfg(all(test, windows))]
+mod tests;

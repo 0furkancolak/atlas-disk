@@ -2,20 +2,18 @@
 
 mod keys;
 mod screen;
+mod stop_request;
 mod view;
 
 use std::io;
 use std::panic;
 use std::process;
-use std::thread;
 use std::time::{Duration, Instant};
 
 use ratatui::crossterm::cursor::Show;
 use ratatui::crossterm::event::{self, DisableMouseCapture, EnableMouseCapture, Event, KeyEvent, MouseEvent};
 use ratatui::crossterm::execute;
 use ratatui::{DefaultTerminal, Frame};
-use signal_hook::consts::{SIGHUP, SIGINT, SIGQUIT, SIGTERM};
-use signal_hook::iterator::Signals;
 
 use crate::plain;
 use crate::scan::{Scan, Target};
@@ -23,8 +21,6 @@ use crate::source::{Session, Source};
 use keys::Action;
 use screen::{Request, Screen};
 
-/// Shells report a program that a signal ended as 128 plus the signal number.
-const SIGNAL_EXIT_BASE: i32 = 128;
 /// How long the program waits for a key before it checks the scan again.
 const TICK: Duration = Duration::from_millis(100);
 
@@ -44,7 +40,7 @@ enum Input {
 }
 
 pub fn run(session: Session) -> io::Result<Outcome> {
-    exit_on_signals()?;
+    stop_request::on_request(restore_and_exit)?;
     let mut terminal = start_terminal()?;
     let result = run_screens(&mut terminal, session);
     restore_terminal()?;
@@ -80,21 +76,15 @@ fn draw(terminal: &mut DefaultTerminal, content: impl FnOnce(&mut Frame)) -> io:
 }
 
 /// Restores the terminal and ends the program when it is told to stop or its terminal is closed.
-/// This has its own thread, because reading keys from a closed terminal never returns.
-fn exit_on_signals() -> io::Result<()> {
-    let mut signals = Signals::new([SIGHUP, SIGINT, SIGQUIT, SIGTERM])?;
-    thread::Builder::new().name("signals".to_string()).spawn(move || {
-        if let Some(signal) = signals.forever().next() {
-            // Waits for a frame that is being drawn, and lets no other one start before the exit.
-            let _screen = io::stdout().lock();
-            // Fails when the terminal is gone, and then there is nothing to restore.
-            let _ = restore_terminal();
-            // Normally the dropped terminal does this, but `exit` drops nothing.
-            let _ = execute!(io::stdout(), Show);
-            process::exit(SIGNAL_EXIT_BASE + signal);
-        }
-    })?;
-    Ok(())
+/// Runs in its own thread, because reading keys from a closed terminal never returns.
+fn restore_and_exit(code: i32) -> ! {
+    // Waits for a frame that is being drawn, and lets no other one start before the exit.
+    let _screen = io::stdout().lock();
+    // Fails when the terminal is gone, and then there is nothing to restore.
+    let _ = restore_terminal();
+    // Normally the dropped terminal does this, but `exit` drops nothing.
+    let _ = execute!(io::stdout(), Show);
+    process::exit(code);
 }
 
 /// Returns nothing when the user left before the scan was complete.

@@ -21,9 +21,25 @@ It never changes or deletes what it scans. It writes a file only when you ask fo
 
 ## Install
 
-Once a version is released, packages for macOS (Apple silicon) and Linux (x86_64) are on the [Releases](https://github.com/0furkancolak/atlas-disk/releases) page.
+**macOS**, with [Homebrew](https://brew.sh). The package runs on Apple Silicon and Intel:
 
-- macOS: move `atlas-disk.app` to Applications and double-click it. If the package has no Apple signature, macOS blocks the first start. Allow it with "Open Anyway" in System Settings → Privacy & Security.
+```sh
+brew install --cask 0furkancolak/tap/atlas-disk
+```
+
+The package for **Linux** is on the Releases page.
+
+**Windows**, with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add 0furkancolak https://github.com/0furkancolak/scoop-bucket
+scoop install atlas-disk
+```
+
+The packages can also be downloaded by hand from the [Releases](https://github.com/0furkancolak/atlas-disk/releases) page.
+
+- macOS: move `atlas-disk.app` to Applications and double-click it. The package runs on Apple Silicon and Intel, and is signed and approved by Apple.
+- Windows (x86_64): copy `atlas-disk.exe` to a folder on your `PATH`. `atlas-disk --gui` opens the window. The package is not signed, so Windows warns when a copy downloaded by hand is opened.
 - Linux: copy `atlas-disk` to `~/.local/bin` and the contents of `share` to `~/.local/share`. The window needs `libfontconfig1`, `libxkbcommon-x11-0` and a Vulkan driver such as `mesa-vulkan-drivers`.
 
 From source, with a current stable Rust:
@@ -51,8 +67,11 @@ atlas-disk --compare january.atlas ~        # what grew since then
 
 ## Limits
 
-- Tried on macOS 27.3, Apple M4: text, JSON and CSV output, saved scans, comparison, the terminal screen, and the window with its menus, shortcuts and dialogs. Totals were the same as those of `du`. Not tried there: "Show in Finder", full screen, protected and iCloud folders, and a scan of `/`.
+- Tried on macOS 27.3, Apple M4: text, JSON and CSV output, saved scans, comparison, the terminal screen, and the window with its menus, shortcuts and dialogs. Totals were the same as those of `du`. Not tried there: "Show in Finder", full screen, protected and iCloud folders, and a scan of `/`. The Intel version was tried with Rosetta and not on a real Intel Mac.
 - The window in its present look, and its message when no display can be reached, have not been run on Linux yet. The terminal part was developed and used on Linux.
+- On Windows the tests run on a Windows Server 2022 machine of GitHub, on NTFS: hard links, junctions, compressed and sparse files, deep paths and folders without access. The window was opened there without a graphics card and a picture of it was checked, but nobody has used the program by hand. Not tried there: "Show in Explorer", the dialogs, network drives, ReFS, drives that are mounted in a folder, and OneDrive folders.
+- On Windows a junction is not followed, like a symbolic link, and a drive that is mounted in a folder counts as another file system. Only the main contents of a file are counted, not its alternate data streams. A window that was started from a terminal closes together with that terminal.
+- A saved scan can only be opened on the kind of system that wrote it: Windows, or macOS and Linux.
 - Sizes are allocated blocks, like `du`. Hard links count once. Copies that share blocks (APFS, Btrfs) count in full.
 - File types come from the ending of the name. The list of folders that can be created again is only a hint, based on names. Look before you delete.
 - The search for equal files skips files below 1 MiB.

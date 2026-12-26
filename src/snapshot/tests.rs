@@ -2,16 +2,29 @@ use tempfile::TempDir;
 
 use super::*;
 
+const DATA: &str = if cfg!(windows) { r"C:\data" } else { "/data" };
+
+/// A name that no text can hold.
+#[cfg(unix)]
+fn strange_name() -> OsString {
+    std::os::unix::ffi::OsStringExt::from_vec(vec![b'a', 0xff, b'\n'])
+}
+
+/// Two halves of character pairs, beside a whole pair.
+#[cfg(windows)]
+fn strange_name() -> OsString {
+    std::os::windows::ffi::OsStringExt::from_wide(&[0x61, 0xdfff, 0xd83c, 0xdfb5, 0xd800, 0x62])
+}
+
 fn sample() -> (Target, ScanReport) {
-    let mut tree = Tree::new("/data".into(), 1);
+    let mut tree = Tree::new(DATA.into(), 1);
     let folder = tree.add(ROOT, "sub".into(), NodeKind::Folder, 2);
-    let strange = OsString::from_vec(vec![b'a', 0xff, b'\n']);
-    let file = tree.add(folder, strange, NodeKind::File, 40);
+    let file = tree.add(folder, strange_name(), NodeKind::File, 40);
     tree.set_modified(file, -5);
     tree.add(ROOT, "link".into(), NodeKind::ExtraHardLink, 0);
     tree.add_up_sizes();
     let unreadable = vec![UnreadableFolder { path: "/data/x".into(), error: io::Error::other("denied") }];
-    let target = Target { root: "/data".into(), filesystems: Filesystems::All };
+    let target = Target { root: DATA.into(), filesystems: Filesystems::All };
     (target, ScanReport { tree, files: 2, folders: 2, unreadable, skipped_mounts: 3 })
 }
 
@@ -65,7 +78,7 @@ fn every_damaged_file_is_an_error_and_not_a_crash() {
 #[test]
 fn names_cannot_lead_out_of_the_folder() {
     for name in ["..", ".", "", "a/b", "/etc"] {
-        let mut tree = Tree::new("/data".into(), 0);
+        let mut tree = Tree::new(DATA.into(), 0);
         tree.add(ROOT, name.into(), NodeKind::File, 1);
         tree.add_up_sizes();
         let (target, _) = sample();
@@ -81,4 +94,15 @@ fn folders_and_other_files_are_not_opened() {
     let path = folder.path().join("other");
     fs::write(&path, "hello").unwrap();
     assert_eq!(open(&path).unwrap_err().kind(), ErrorKind::InvalidData);
+}
+
+#[cfg(windows)]
+#[test]
+fn names_cannot_name_a_drive_or_hold_broken_bytes() {
+    for name in ["C:", r"C:\x", r"a\b", r"\\server\share"] {
+        assert!(!is_file_name(OsStr::new(name)), "{name}");
+    }
+    for bytes in [&[0xff][..], &[b'a', 0xed, 0xa0], &[0xed, 0xa0, b'x']] {
+        assert_eq!(text::from_bytes(bytes), None, "{bytes:?}");
+    }
 }

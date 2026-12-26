@@ -14,7 +14,7 @@ fn finder_selects_the_entry() {
     assert_eq!(arguments(&command), ["-R", "/data/file"]);
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
 #[test]
 fn opens_a_folder_itself_and_the_folder_of_a_file() {
     let root = tempfile::TempDir::new().unwrap();
@@ -25,4 +25,13 @@ fn opens_a_folder_itself_and_the_folder_of_a_file() {
         assert_eq!(command.get_program(), "xdg-open");
         assert_eq!(arguments(&command), [root.path()]);
     }
+}
+
+#[cfg(windows)]
+#[test]
+fn explorer_selects_the_entry_and_a_missing_one_is_an_error() {
+    let command = command_for(Path::new(r"C:\my data\a, b"));
+    assert_eq!(command.get_program(), "explorer.exe");
+    assert_eq!(arguments(&command), [r#"/select,"C:\my data\a, b""#]);
+    assert!(reveal(Path::new(r"C:\no such file")).is_err());
 }

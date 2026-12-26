@@ -1,10 +1,10 @@
-use std::os::unix::fs::{MetadataExt, symlink};
+#[cfg(unix)]
+use std::os::unix::fs::symlink;
 
 use tempfile::TempDir;
 
-use super::entry::allocated_size;
 use super::*;
-use crate::tree::{NodeKind, ROOT};
+use crate::tree::ROOT;
 
 const LONG_WAIT: Duration = Duration::from_secs(30);
 
@@ -19,7 +19,7 @@ fn write_file(path: PathBuf, size: usize) {
 }
 
 fn allocated(path: PathBuf) -> u64 {
-    allocated_size(&fs::symlink_metadata(path).unwrap())
+    Entry::read_root(&path).unwrap().allocated
 }
 
 #[test]
@@ -51,6 +51,7 @@ fn files_carry_the_time_of_their_last_change() {
     assert_eq!(report.tree.node(file).modified, 1_000_000);
 }
 
+#[cfg(unix)]
 #[test]
 fn sparse_files_count_by_allocated_size() {
     const APPARENT_SIZE: u64 = 1 << 30;
@@ -80,6 +81,7 @@ fn hard_links_count_once_under_the_smallest_path() {
     assert_eq!(report.tree.node(ROOT).size, folders + single);
 }
 
+#[cfg(unix)]
 #[test]
 fn symbolic_links_are_not_followed() {
     let outside = TempDir::new().unwrap();
@@ -94,9 +96,10 @@ fn symbolic_links_are_not_followed() {
     assert_eq!((report.files, report.folders), (3, 1));
     assert!(report.unreadable.is_empty());
     let kinds = report.tree.node(ROOT).children.iter().map(|&id| report.tree.node(id).kind);
-    assert!(kinds.into_iter().all(|kind| kind == NodeKind::File));
+    assert!(kinds.into_iter().all(|kind| kind == crate::tree::NodeKind::File));
 }
 
+#[cfg(unix)]
 #[test]
 fn the_named_folder_may_be_a_symbolic_link() {
     let target = TempDir::new().unwrap();
@@ -130,12 +133,12 @@ fn folders_larger_than_one_batch_are_complete() {
 
 /// State for tests that feed the scan by hand, without threads.
 fn shared_for(root: &Path, filesystems: Filesystems) -> Shared {
-    Shared::new(root.to_path_buf(), &fs::symlink_metadata(root).unwrap(), filesystems)
+    Shared::new(root.to_path_buf(), Entry::read_root(root).unwrap(), filesystems)
 }
 
 fn entry_on_device(root: &Path, device_offset: u64) -> Entry {
-    let metadata = fs::symlink_metadata(root).unwrap();
-    let id = entry::FileId { device: metadata.dev() + device_offset, inode: u64::MAX };
+    let device = Entry::read_root(root).unwrap().id.device + device_offset;
+    let id = entry::FileId { device, number: 0 };
     Entry { name: "mounted".into(), kind: EntryKind::Folder, id, allocated: 4096, modified: 0 }
 }
 
@@ -203,3 +206,6 @@ fn the_numbers_stay_after_the_report_was_taken() {
     let report = scan.finish();
     assert_eq!((report.files, control.progress().files), (1, 1));
 }
+
+#[cfg(windows)]
+mod on_windows;

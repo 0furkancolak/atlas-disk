@@ -1,5 +1,4 @@
 use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
 
 use super::*;
 
@@ -34,7 +33,13 @@ fn counts_agree_with_their_noun() {
 #[test]
 fn names_lose_escape_sequences_and_line_breaks() {
     assert_eq!(clean_name(OsStr::new("a\x1b[31m\nb")), "a\u{fffd}[31m\u{fffd}b");
-    assert_eq!(clean_name(OsStr::from_bytes(b"x\xff")), "x\u{fffd}");
+    #[cfg(unix)]
+    assert_eq!(clean_name(std::os::unix::ffi::OsStrExt::from_bytes(b"x\xff")), "x\u{fffd}");
+    #[cfg(windows)]
+    {
+        let half_a_pair: std::ffi::OsString = std::os::windows::ffi::OsStringExt::from_wide(&[0x78, 0xd800]);
+        assert_eq!(clean_name(&half_a_pair), "x\u{fffd}");
+    }
     assert_eq!(clean_name(OsStr::new("şarkı 🎵")), "şarkı 🎵");
 }
 

@@ -1,14 +1,12 @@
 //! The state that the scan threads share: folders still to read and everything found so far.
 
 use std::collections::{HashMap, HashSet};
-use std::fs::Metadata;
-use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use super::entry::{self, FileId};
+use super::entry::FileId;
 use super::{Entry, EntryKind, Filesystems, Progress, ScanReport, UnreadableFolder};
 use crate::tree::{NodeId, NodeKind, ROOT, Tree};
 
@@ -42,22 +40,21 @@ struct State {
 }
 
 impl Shared {
-    pub fn new(root: PathBuf, metadata: &Metadata, filesystems: Filesystems) -> Self {
-        let id = entry::file_id(metadata);
-        let size = entry::allocated_size(metadata);
-        let mut tree = Tree::new(root.clone().into_os_string(), size);
-        tree.set_modified(ROOT, metadata.mtime());
+    /// `root` describes the folder at `path`.
+    pub fn new(path: PathBuf, root: Entry, filesystems: Filesystems) -> Self {
+        let mut tree = Tree::new(root.name, root.allocated);
+        tree.set_modified(ROOT, root.modified);
         let state = State {
-            waiting: vec![FolderJob { path: root, node: ROOT }],
+            waiting: vec![FolderJob { path, node: ROOT }],
             unfinished: 1,
-            seen_folders: HashSet::from([id]),
+            seen_folders: HashSet::from([root.id]),
             hard_links: HashMap::new(),
-            bytes: size,
+            bytes: root.allocated,
             final_progress: None,
             report: ScanReport { tree, folders: 1, ..ScanReport::default() },
         };
         Self {
-            root_device: id.device,
+            root_device: root.id.device,
             filesystems,
             cancelled: AtomicBool::new(false),
             state: Mutex::new(state),

@@ -82,14 +82,14 @@ pub struct Scan {
 fn start(root: &Path, filesystems: Filesystems) -> io::Result<Scan> {
     // The folder the user names is followed even if it is a link, like /tmp on macOS.
     let root = fs::canonicalize(root)?;
-    let metadata = fs::symlink_metadata(&root)?;
-    if !metadata.is_dir() {
+    if !root.symlink_metadata()?.is_dir() {
         return Err(io::Error::new(io::ErrorKind::NotADirectory, "not a folder"));
     }
     // Without a readable root there is nothing to show.
     fs::read_dir(&root)?;
 
-    let shared = Arc::new(Shared::new(root, &metadata, filesystems));
+    let entry = Entry::read_root(&root)?;
+    let shared = Arc::new(Shared::new(root, entry, filesystems));
     let mut scan = Scan { shared, threads: Vec::new() };
     for _ in 0..thread_count() {
         scan.add_thread().inspect_err(|_| scan.cancel())?;
@@ -174,7 +174,7 @@ fn scan_folder(shared: &Shared, job: &FolderJob) {
         // The folder was deleted while the scan was running.
         && error.kind() != io::ErrorKind::NotFound
     {
-        shared.report_unreadable(UnreadableFolder { path: job.path.clone(), error });
+        shared.report_unreadable(UnreadableFolder { path: entry::readable_path(&job.path), error });
     }
 }
 

@@ -40,7 +40,7 @@ fn prints_the_total_and_the_largest_folders() {
     3.0 MiB  75.0%  media
     3.0 MiB  75.0%  media/films
 ";
-    assert_eq!(text, expected);
+    assert_eq!(text, expected.replace("media/", &format!("media{}", std::path::MAIN_SEPARATOR)));
 }
 
 #[test]

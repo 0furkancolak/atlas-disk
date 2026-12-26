@@ -5,7 +5,7 @@ use crate::tree::ROOT;
 const NOW: i64 = 1000 * SECONDS_PER_DAY;
 
 fn names(tree: &Tree, ids: impl IntoIterator<Item = NodeId>) -> Vec<String> {
-    ids.into_iter().map(|id| tree.path(id).to_string_lossy().into_owned()).collect()
+    ids.into_iter().map(|id| tree.path(id).to_string_lossy().replace('\\', "/")).collect()
 }
 
 /// /a.mp4(5), /sub/b.mp4(9, new), /sub/c.txt(7) and a second name of b.mp4.

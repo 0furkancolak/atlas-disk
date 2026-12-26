@@ -1,6 +1,7 @@
 //! The panel beside the chart: buttons that choose a list, and the list.
 
 use std::ops::Range;
+use std::path::MAIN_SEPARATOR_STR;
 
 use gpui::{
     AnyElement, Context, Div, FontWeight, Hsla, Role, Stateful, Window, div, prelude::*, px, relative,
@@ -405,7 +406,7 @@ fn folder_text(browser: &Browser, node: &Node) -> String {
     let parent = node.parent.unwrap_or(ROOT);
     let names = browser.report().tree.lineage(parent).into_iter().skip(1);
     let names: Vec<String> = names.map(|id| format::clean_name(&browser.node(id).name)).collect();
-    if names.is_empty() { "in the scanned folder".to_string() } else { names.join("/") }
+    if names.is_empty() { "in the scanned folder".to_string() } else { names.join(MAIN_SEPARATOR_STR) }
 }
 
 pub(super) fn icon_of(node: &Node) -> Icon {

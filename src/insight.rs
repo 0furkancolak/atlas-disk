@@ -31,7 +31,7 @@ struct CleanupRule {
     reason: &'static str,
 }
 
-const CLEANUP_RULES: [CleanupRule; 12] = [
+const CLEANUP_RULES: &[CleanupRule] = &[
     rule("node_modules", None, "npm install brings it back"),
     rule("target", Some("Cargo.toml"), "cargo build creates it again"),
     rule("target", Some("pom.xml"), "mvn package creates it again"),
@@ -44,6 +44,11 @@ const CLEANUP_RULES: [CleanupRule; 12] = [
     rule(".cache", None, "Caches of programs"),
     rule("Caches", None, "Caches of programs"),
     rule(".Trash", None, "Empty it in the file manager"),
+    // Windows writes the name of its trash in either way.
+    #[cfg(windows)]
+    rule("$Recycle.Bin", None, "Empty it in the file manager"),
+    #[cfg(windows)]
+    rule("$RECYCLE.BIN", None, "Empty it in the file manager"),
 ];
 
 const fn rule(folder: &'static str, needs_beside: Option<&'static str>, reason: &'static str) -> CleanupRule {

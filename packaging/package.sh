@@ -8,6 +8,13 @@ cd "$(dirname "$0")/.."
 name=$(sed -n 's/^name = "\(.*\)"/\1/p' Cargo.toml | head -1)
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 target=$(rustc -vV | sed -n 's/^host: //p')
+# One Mac package runs on Apple Silicon and Intel.
+mac_targets=(aarch64-apple-darwin x86_64-apple-darwin)
+exe=""
+case "$target" in
+    *-apple-darwin) target=universal-apple-darwin ;;
+    *-windows-*) exe=.exe ;;
+esac
 folder="$name-$version-$target"
 info_plist=packaging/macos/Info.plist
 features=()
@@ -43,24 +50,47 @@ add_menu_entry() {
 
 # Source paths of whoever builds the program would stay in it. The last matching rule wins.
 cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+home_folder=$HOME
+source_folder=$PWD
+if [ -n "$exe" ]; then
+    # The compiler and the program write paths with "\", the shell with "/".
+    home_folder=$(cygpath -w "$home_folder")
+    source_folder=$(cygpath -w "$source_folder")
+    cargo_home=$(cygpath -w "$cargo_home")
+fi
 separator=$'\x1f'
-rust_flags="--remap-path-prefix=$HOME=/home"
-c_flags="-ffile-prefix-map=$HOME=/home"
-for rule in "$cargo_home=/cargo" "$PWD=/source"; do
+rust_flags="--remap-path-prefix=$home_folder=/home"
+c_flags="-ffile-prefix-map=$home_folder=/home"
+for rule in "$cargo_home=/cargo" "$source_folder=/source"; do
     rust_flags+="$separator--remap-path-prefix=$rule"
     c_flags+=" -ffile-prefix-map=$rule"
 done
 export CARGO_ENCODED_RUSTFLAGS="$rust_flags"
-export CFLAGS="${CFLAGS:-} $c_flags" CXXFLAGS="${CXXFLAGS:-} $c_flags"
+# The C compiler of Windows does not know this option.
+if [ -z "$exe" ]; then
+    export CFLAGS="${CFLAGS:-} $c_flags" CXXFLAGS="${CXXFLAGS:-} $c_flags"
+fi
 
-cargo build --release --locked ${features[@]+"${features[@]}"}
-binary="${CARGO_TARGET_DIR:-target}/release/$name"
+out="${CARGO_TARGET_DIR:-target}"
+if [ "$target" = universal-apple-darwin ]; then
+    programs=()
+    for mac_target in "${mac_targets[@]}"; do
+        cargo build --release --locked --target "$mac_target" ${features[@]+"${features[@]}"}
+        programs+=("$out/$mac_target/release/$name")
+    done
+    mkdir -p "$out/universal"
+    binary="$out/universal/$name"
+    lipo -create "${programs[@]}" -output "$binary"
+else
+    cargo build --release --locked ${features[@]+"${features[@]}"}
+    binary="$out/release/$name$exe"
+fi
 
-private_paths=("$cargo_home" "$PWD")
+private_paths=("$cargo_home" "$source_folder")
 # D-Bus names in the program happen to look like a path in the home folder of root.
-[ "$HOME" = /root ] || private_paths+=("$HOME")
+[ "$HOME" = /root ] || private_paths+=("$home_folder")
 for path in "${private_paths[@]}"; do
-    if grep -aqF "$path/" "$binary"; then
+    if grep -aqF -e "$path/" -e "$path\\" "$binary"; then
         echo "error: $binary contains the path $path/" >&2
         exit 1
     fi
@@ -82,10 +112,14 @@ if [ "$(uname)" = Darwin ]; then
     archive="$folder.zip"
     rm -f "dist/$archive"
     ditto -c -k --keepParent "dist/$folder" "dist/$archive"
+elif [ -n "$exe" ]; then
+    archive="$folder.zip"
+    rm -f "dist/$archive"
+    (cd dist && 7z a -bso0 "$archive" "$folder")
 else
     add_menu_entry
     archive="$folder.tar.gz"
     tar -C dist -czf "dist/$archive" "$folder"
 fi
-"dist/$folder/$name" --version
+"dist/$folder/$name$exe" --version
 echo "dist/$archive"

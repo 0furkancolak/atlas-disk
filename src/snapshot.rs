@@ -3,11 +3,12 @@
 //! The file starts with `MAGIC`. Numbers are eight bytes, little endian; texts are preceded by
 //! their length. Entries follow each other with parents first, so a parent is always known.
 
+mod text;
+
 use std::ffi::{OsStr, OsString};
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Read, Write};
-use std::os::unix::ffi::{OsStrExt, OsStringExt};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use crate::new_file;
 use crate::scan::{Filesystems, ScanReport, Target, UnreadableFolder};
@@ -117,7 +118,7 @@ impl Entry {
 fn read_root(input: &mut &[u8]) -> io::Result<Tree> {
     let root = Entry::read(input)?;
     if root.kind != NodeKind::Folder || !Path::new(&root.name).is_absolute() {
-        return Err(invalid("the scanned folder is damaged"));
+        return Err(invalid("the scanned folder is damaged or belongs to another system"));
     }
     let mut tree = Tree::new(root.name, root.size);
     tree.set_modified(ROOT, root.modified);
@@ -143,7 +144,9 @@ fn read_entry(input: &mut &[u8], report: &mut ScanReport) -> io::Result<()> {
 
 /// Anything else could make a path lead outside the scanned folder.
 fn is_file_name(name: &OsStr) -> bool {
-    !name.is_empty() && name != "." && name != ".." && !name.as_bytes().contains(&b'/')
+    let mut components = Path::new(name).components();
+    let only = (components.next(), components.next());
+    matches!(only, (Some(Component::Normal(component)), None) if component == name)
 }
 
 fn kind_code(kind: NodeKind) -> u64 {
@@ -180,8 +183,9 @@ fn write_signed(output: &mut Vec<u8>, number: i64) {
 }
 
 fn write_text(output: &mut Vec<u8>, text: &OsStr) {
-    write_number(output, text.len() as u64);
-    output.extend(text.as_bytes());
+    let bytes = text::to_bytes(text);
+    write_number(output, bytes.len() as u64);
+    output.extend(bytes);
 }
 
 fn read_bytes<const LENGTH: usize>(input: &mut &[u8]) -> io::Result<[u8; LENGTH]> {
@@ -210,7 +214,7 @@ fn read_text(input: &mut &[u8]) -> io::Result<OsString> {
     }
     let (text, rest) = input.split_at(length as usize);
     *input = rest;
-    Ok(OsString::from_vec(text.to_vec()))
+    text::from_bytes(text).ok_or_else(|| invalid("a name is not valid on this system"))
 }
 
 fn invalid(message: &str) -> io::Error {
