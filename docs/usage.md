@@ -1,0 +1,192 @@
+# Atlas Disk: full reference
+
+[Back to the README](../README.md) | English | [Türkçe](usage.tr.md)
+
+## Installing a package by hand
+
+The [Releases](https://github.com/0furkancolak/atlas-disk/releases) page has a `.dmg` for macOS, a `-setup.exe` for Windows, and a `.deb` and a `.tar.gz` for Linux.
+
+- macOS: open the `.dmg`, drag `Atlas Disk.app` to the Applications folder and double-click it. The program asks which folder to scan. The package runs on Apple Silicon and Intel, and is signed and approved by Apple. `brew install --cask 0furkancolak/tap/atlas-disk` installs the same app and also puts the command `atlas-disk` on your `PATH`.
+- Windows (x86_64): install with the `-setup.exe` or with Scoop. `atlas-disk --gui` opens the window. The package is not signed, so Windows warns when a copy that was downloaded by hand is opened for the first time.
+- Linux: install the `.deb`, or unpack the `.tar.gz` and copy `atlas-disk` to `~/.local/bin` and the contents of `share` to `~/.local/share`. The program then appears in the application menu as well. It needs `libfontconfig1`, `libxkbcommon-x11-0` and a Vulkan driver such as `mesa-vulkan-drivers`.
+
+A build from source has no window unless you ask for it with `--features gui`, because the window adds hundreds of dependencies.
+
+## Running it
+
+```sh
+atlas-disk ~/Projects         # opens the treemap screen
+atlas-disk --plain -n 5 ~     # prints the 5 largest folders
+atlas-disk --json ~           # prints the result as JSON
+
+atlas-disk --show duplicates ~              # finds files with the same contents
+atlas-disk --show files --older-than 365 ~  # the largest files unchanged for a year
+atlas-disk --save january.atlas ~           # saves the scan
+atlas-disk --compare january.atlas ~        # prints what grew since that day
+```
+
+You can also try it without installing it: `cargo run --release -- ~/Projects`.
+
+Output of the plain mode:
+
+```text
+/home/user/project
+112.9 MiB in 6 files and 5 folders
+
+   60.0 MiB  53.1%  video
+   34.0 MiB  30.1%  photo
+   25.0 MiB  22.1%  photo/holiday
+    4.0 MiB   3.5%  code
+```
+
+The treemap screen (each box has its own colour in the terminal):
+
+```text
+/home/user/project
+112.9 MiB in 5 entries
+video/                      photo/                       60.0 MiB  53.2% video/
+60.0 MiB                    34.0 MiB                     34.0 MiB  30.1% photo/
+                                                         14.0 MiB  12.4% backup.zip
+                                                          4.0 MiB   3.5% code/
+                                                        900.0 KiB   0.8% notes.txt
+
+
+
+
+                            backup.zip         code/
+                            14.0 MiB
+
+
+                                               notes…
+video/
+q quit  up/down select  enter open  backspace back  r rescan  / search
+```
+
+Names that do not fit are shortened with `…`, and sizes that do not fit are left out of the box. The full name of the selected entry stands above the line with the keys.
+
+### Keys
+
+| Key | What it does |
+| --- | --- |
+| Up and Down, `k` and `j` | Moves in the list |
+| `PgUp` and `PgDn`, `Home` and `End` | Moves faster in the list |
+| `Enter`, Right, `l` | Opens the selected folder |
+| `Backspace`, Left, `h` | Goes back to the parent folder |
+| `/` | Searches the whole scan by name. `Enter` shows the match in its folder, `Esc` ends the search |
+| `r` | Scans again and stays in the present folder |
+| Mouse | A click selects, a click on the selected entry opens it, the wheel moves, a right click goes back to the parent folder |
+| `q`, `Esc`, `Ctrl-C` | Quits, and cancels a running scan |
+
+### Options
+
+| Option | What it does |
+| --- | --- |
+| `--show WHAT` | Prints another list instead of the folders: `folders`, `files` (the largest files), `old` (the largest files unchanged for a year), `types` (totals by type), `cleanup` (folders that can be created again), `duplicates` (files with the same contents) |
+| `--csv` | Prints every file and folder as a table: path, kind, type, bytes, last change |
+| `--min-size SIZE` | Only files of at least this size (`500K`, `10M`, `2G`) |
+| `--older-than DAYS`, `--newer-than DAYS` | Only files that did not change for this many days, or that changed within them. Only one of the two can be used |
+| `--type TYPE` | Only `video`, `image`, `audio`, `document`, `archive`, `code`, `program` or `other` files |
+| `--save FILE` | Saves the scan to a new file |
+| `--open FILE` | Shows a saved scan instead of scanning |
+| `--compare FILE` | Prints what grew and shrank since a saved scan. With `--gui` the window shows it |
+| `-p`, `--plain` | Prints the largest folders instead of the treemap. Chosen by itself when the output is not a terminal |
+| `-n N`, `--count N`, `--count=N` | Number of lines in plain mode and in JSON, from 1 to 100000 (default 20). `--csv` is not affected |
+| `--json` | Prints the result as JSON |
+| `--gui` | Opens the window, if the program was built with the `gui` feature |
+| `--choose-folder` | Opens the window and lets you choose the folder there |
+| `--all-filesystems` | Also scans other file systems that are mounted below the folder |
+
+The filter applies to the treemap, the window and every output. `--save` always saves the whole scan.
+
+Exit codes: `0` for success, `1` when the folder or file does not exist or cannot be read or written, `2` for a wrong argument, `130` when the scan was cancelled on the treemap screen. When a signal stops the program, the shell shows 128 plus the number of the signal in both modes: HUP 129, INT 130, QUIT 131, TERM 143. On Windows a program that was stopped with `Ctrl+Break` ends with the code `0xC000013A`.
+
+## Window
+
+```sh
+atlas-disk --gui ~/Projects   # scans the folder and shows it
+atlas-disk --choose-folder    # lets you choose the folder in the window
+```
+
+The toolbar is at the top, the list at the left, the drawing in the middle and the details of the selected entry below it. The last line shows the total of the scan, the running job and the folders that could not be read.
+
+- **Map and rings:** The window opens with the map. Each box is a file or a folder, and its area follows the space it takes on disk. The contents of a folder are drawn inside its frame. In the ring view each ring is one level deeper, and the size of the open folder stands in the centre. A click on a folder zooms into it, and a click on the centre of the rings goes back to the parent folder. A click on a file opens the folder that holds it and selects the file.
+- **Colours:** They show the file type, the age of the last change or the depth. Their meaning stands below the drawing. In the map only files are coloured, and folders that are too small to draw their contents. Folders take the colour of the type that needs the most space and of the newest change.
+- **Lists** (the buttons above the list, or `1` to `8`): contents of the folder, largest files, large old files, totals by type, folders that can be created again, equal files, comparison and filter. A click on a line shows the entry in the drawing, and a click on a type leaves only the files of that type. The first button of the toolbar hides and shows the list.
+- **Menu:** The button with three dots at the top right saves the scan, opens a saved one, compares, writes CSV and changes the colours. On macOS the File and View menus of the menu bar have the same commands.
+- **Search:** It covers the whole scan by name. Upper and lower case and accents make no difference ("sarki" finds "Şarkı").
+- A new scan keeps the folder that you are in. If you cancel it, the previous result stays on screen.
+- In a window narrower than 760 points the list takes the place of the drawing. In a low window the details and the meaning of the colours are hidden.
+- The colours follow the light or dark theme of the system. You can also choose them in the menu.
+
+![The Atlas Disk window in dark colours: the map view](ekran-koyu.png)
+
+| Key | What it does |
+| --- | --- |
+| Arrow keys, `h` `j` `k` `l`, `Enter`, `Backspace` | Move as in the terminal |
+| `Cmd+Down`, `Cmd+Up` | Opens the selected folder, goes to the parent folder |
+| `Cmd+F` or `/` | Searches, `Esc` closes the search |
+| `Cmd+R` or `r` | Scans again, `Esc` cancels the scan |
+| `1` to `8` | Opens and closes the lists, `Esc` closes them too |
+| `v`, `c` | Changes the view (map, rings) and the meaning of the colours |
+| `Cmd+O` | Lets you choose a folder to scan |
+| `Cmd+S`, `Cmd+Shift+O` | Saves the scan, opens a saved scan |
+| `Cmd+D` | Lets you choose a saved scan to compare with |
+| `Cmd+E` | Writes what is shown as CSV |
+| `Cmd+Shift+R` | Shows the selected entry in Finder, on Windows in Explorer. On Linux it opens the folder |
+| `Cmd+T` | Changes the colours: system, light, dark |
+| `Tab`, `Shift+Tab` | Moves between the buttons, `Enter` presses one |
+| `Cmd+Q`, `Cmd+W` | Closes the window |
+
+On Linux and Windows it is `Ctrl` instead of `Cmd`. The tooltips of the buttons show the shortcuts too.
+
+The icons come from [Lucide](https://lucide.dev) (ISC licence, `assets/icons/LICENSE`) and are part of the program. On Linux the window uses Inter if it is installed, otherwise Noto Sans, Cantarell or DejaVu Sans, and on Windows Segoe UI. The pictures were taken on macOS, and the folder in them is invented.
+
+## JSON output
+
+`--json` prints the fields `root`, `bytes`, `files`, `folders`, `skipped_mounts`, `largest_folders` (`path`, `bytes`) and `unreadable` (`path`, `error`). Sizes are in bytes, and `-n` sets the length of `largest_folders`. Invalid bytes in names that are not UTF-8 are replaced by `�`.
+
+## How it works
+
+1. **Scan** (`src/scan.rs`): 4 to 16 threads, depending on the number of processors, take folders from a shared queue, read them and add the subfolders they find.
+2. **Size**: It counts the space allocated on disk (`st_blocks × 512`) and not the apparent size of a file. The entries of the folders themselves count too, so the result is the same as that of `du -s`. On Windows it takes the allocated blocks of the file, and for compressed and sparse files the number of bytes that are really stored. Alternate data streams of a file are not counted.
+3. **Repetitions**: A file with several hard links counts once, at the path that comes first in alphabetical order. The others appear with 0 bytes and the label `(hard link)`. A folder that is visible in two places, such as a bind mount, is scanned once.
+4. **Outside the borders**: Symbolic links are not followed. Only the folder that you name on the command line may be a link itself. Other file systems are skipped, and their number is reported. On Windows junctions are not followed either, and a drive that is mounted in a folder counts as another file system.
+5. **Errors**: Folders that cannot be read do not stop the scan. When you enter one, the reason is shown. Their number is on screen, and the paths and reasons of the first 10 are printed at the end of the program.
+6. **Layout** (`src/treemap.rs`, `src/sunburst.rs`): The squarified treemap algorithm divides the area into boxes in proportion to the sizes. Neighbouring boxes share the value of their edge, so they do not overlap after rounding to cells.
+7. **Shared logic**: Scan, navigation (`src/browser.rs`) and layout are the same in the terminal and in the window. The state of the window (`src/gui/model.rs`) is separate from the drawing and is tested without a window. Scanning, searching, filtering and reading files run in the background.
+8. **File type** (`src/filetype.rs`): Only the ending of the name counts. The contents are not read.
+9. **Files with the same contents** (`src/duplicates.rs`): This runs only when you ask for it. Among files of 1 MiB and more, those of equal size are read, first their first 16 KiB and then in full, and their 128 bit hashes are compared.
+10. **Saved scan** (`src/snapshot.rs`): The scan is written to a binary file with paths, sizes and dates, without the contents of files. Every field is checked when it is opened, and a damaged file gives an error.
+
+`packaging/package.sh` creates the package below `dist/`.
+
+Checks during development: `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`. For the window, `--features gui` is added to the last two.
+
+## Limits
+
+- **Tried on macOS** (macOS 27.3, Apple M4): plain mode, `--json`, `--csv`, `--show`, `--save`, `--open`, `--compare` and the terminal screen. The totals for `/usr/share`, `/usr/lib` and a test folder were the same as those of `du`. An APFS copy, a hard link, a symbolic link, a folder without access and Turkish names in two Unicode forms were tried. In an environment that forbade writing to the user's folders, the disks and the temporary folder, `--json`, `--csv` and the search for equal files still finished, and the dates and sizes of the scanned files did not change. In the window, light and dark colours, a narrow window, the menu bar, the `Cmd` shortcuts and the dialogs for choosing a folder and saving were tried. The program ended when the window was closed.
+- **On Windows** the tests run on a Windows Server 2022 machine of GitHub, on NTFS: a hard link, a junction, compressed and sparse files, a long path and a folder without access. The window was opened there without a graphics card and a picture of it was checked. Nobody has used the program there by hand. Showing an entry in Explorer, the dialogs for folders and files, network drives, ReFS, drives that are mounted in a folder and OneDrive folders are untried.
+- On Windows a window that was started from a terminal closes together with that terminal.
+- Untried on macOS: a real Intel Mac (the Intel half of the package was only started with Rosetta), showing an entry in Finder, full screen, a change of the system theme while the window is open, protected and iCloud folders, and a scan of `/`. The points below that concern these rest on the known behaviour of the system.
+- On macOS protected folders such as `~/Library` can appear among the unreadable ones if the terminal has no "Full Disk Access".
+- A scan of `/` is untried on macOS. On macOS 27.3 `/`, `/Users` and `/System/Volumes/Data` have the same device number, so `/Users` should not be skipped and should count once although it is visible at two paths. It is not certain at which path it appears. `~` can be scanned directly.
+- Listing folders that are in iCloud and not on this computer can make macOS download these listings.
+- Each copy (clone) on APFS or Btrfs counts in full, even if it shares blocks. Snapshots and files that were deleted but are still open are not visible, so the total can differ from `df`.
+- The treemap in the terminal draws only one level of the open folder. Nesting, rings, colour modes and zooming exist only in the window. Small entries that do not fit into a cell have no box, but they are in the list.
+- The area of the boxes is rounded to character cells, so the proportions are approximate. The list has the exact values.
+- The whole tree is kept in memory. On Linux a scan of about 190 thousand files used 53 MiB, and millions of files need more in the same proportion.
+- Folders whose path is longer than the system allows (4096 bytes on Linux, 1024 on macOS) count as unreadable.
+- A key that is pressed at the moment the window size changes may only take effect with the next key, because of the `crossterm` library.
+- The earlier look of the window was tried on Linux on a virtual screen (Xvfb, drawn by software). The present look, and the message when no display can be reached, have not been run on Linux yet. The test of that message runs in CI. Wayland and a real graphics card are untried. A colour that you choose by hand is not saved, and the theme of the system applies again after a restart.
+- While the window is open, the graphics driver may write its own cache (`~/.cache/mesa_shader_cache` on Linux). The program does not control this. In the terminal nothing is written.
+- The dialogs for folders and files need a desktop portal on Linux. The test environment had none, so saving, opening, comparing and CSV were tried with a stand-in portal, and the real dialog was not seen there. Opening the file manager was tried with a stand-in for `xdg-open`.
+- The search field is simple: the cursor is always at the end, text cannot be selected, and input methods for languages such as Chinese are not supported. At most 1000 matches are listed, the largest first.
+- Entries smaller than 24 square pixels in the map, or about a thousandth of a full turn in the rings, are not drawn and their place stays empty. The rings show at most 5 levels, and a click goes deeper.
+- Zooming works only between folders that are visible in the open drawing. A jump to a distant folder changes the view at once.
+- Folders that can be created again are recognised by name (`node_modules`, `.cache`, a `target` with `Cargo.toml` beside it). This is only a hint. Look inside before you delete.
+- The search for equal files skips files below 1 MiB. If APFS copies really share blocks, deleting one may free no space. Reading files that are still in the cloud can download them. After a change of the filter or a new scan the result is dropped and the search has to be started again.
+- Only scans of the same folder can be compared. A file that was moved or renamed appears as deleted in one place and new in the other.
+- A saved scan opens only on the kind of system that wrote it: Windows, or macOS and Linux.
+- A saved scan is not encrypted and holds all file names. The age comes from the time of the last change (mtime), and dates are in UTC.
+- The program uses the mouse in the terminal, so most terminals select text while `Shift` is held (`Fn` in Terminal of macOS, `Option` in iTerm2). Sizes are based on 1024 (KiB, MiB). Finder uses 1000, so its numbers look different.
+- On a network drive that does not answer, the plain mode waits. `Ctrl-C` stops it.

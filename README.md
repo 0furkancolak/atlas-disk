@@ -1,227 +1,122 @@
-<p align="center"><img src="assets/logo/logo.svg" width="128" alt="atlas-disk logosu"></p>
+<div align="center">
 
-# atlas-disk
+<img src="assets/logo/logo.svg" width="112" alt="Atlas Disk logo">
 
-[English](README.en.md)
+<h1>Atlas Disk</h1>
 
-Diskte yer kaplayanları görsel gösterir (küçük GrandPerspective). Bir klasörü paralel tarar, sonucu terminalde treemap ve sıralı liste olarak gösterir. Klasörlerin içine girip çıkarak yerin nereye gittiğini bulabilirsiniz.
+Shows what takes up space on your disk, as a map in a window or in the terminal.
 
-Program taradığı hiçbir dosyayı silmez veya değiştirmez. Yalnızca siz isterseniz, adını sizin verdiğiniz yeni bir dosyaya tarama veya tablo yazar; var olan dosyanın üzerine yazmaz. Ağa bağlanmaz.
+[Website](https://atlas-disk.nafru.com/en/) | [Download](https://github.com/0furkancolak/atlas-disk/releases/latest) | [Sponsor](https://github.com/sponsors/nafrucom)
 
-![atlas-disk penceresi, açık renkler: solda klasörün içindekiler, ortada iç içe kutulardan oluşan harita, altta seçili öğenin ayrıntıları](docs/ekran.png)
+English | [Türkçe](README.tr.md) | [Deutsch](README.de.md)
 
-## Kurulum
+[![Release](https://img.shields.io/github/v/release/0furkancolak/atlas-disk)](https://github.com/0furkancolak/atlas-disk/releases/latest)
+[![CI](https://github.com/0furkancolak/atlas-disk/actions/workflows/ci.yml/badge.svg)](https://github.com/0furkancolak/atlas-disk/actions/workflows/ci.yml)
+[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 
-**macOS**, [Homebrew](https://brew.sh) ile. Paket Apple Silicon ve Intel işlemcide çalışır:
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/ekran-koyu.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/ekran.png">
+  <img src="docs/ekran.png" alt="The Atlas Disk window: the folders by size at the left, a map of nested boxes in the middle, and the details of the selected folder below it. The folder is invented.">
+</picture>
+
+## The problem it solves
+
+Your disk is almost full, and opening folders one by one to see their size takes hours. The space usually hides where you do not expect it: `node_modules` of old projects, a video that was downloaded twice, a virtual machine nobody opened for a year.
+
+Atlas Disk scans a folder and draws everything in proportion to its size, so the large parts stand out. It never changes or deletes what it scans, and it does not use the network. What goes is your decision.
+
+## Features
+
+- **Map or rings.** Folders appear as nested boxes or as rings, coloured by file type, age or depth.
+- **Real sizes.** It counts the space allocated on disk, like `du`. Hard links count once.
+- **Files with the same contents.** It compares the size first and then a hash of the contents.
+- **Large files nobody touched.** The largest files that did not change for a year get a list of their own.
+- **Folders that can be created again.** `node_modules`, `target`, caches and similar folders are listed together.
+- **Comparison with an earlier scan.** You can save a scan and see later what grew since then.
+- **Filter and search.** Narrow the result down by size, age and type, or search by name.
+- **Terminal and scripts.** The map also works in a terminal, for example on a server where no window can open. The output can be text, JSON or CSV.
+
+## Install
+
+**macOS** (13 or later, Apple Silicon and Intel), with [Homebrew](https://brew.sh). The command for the terminal comes with the app:
 
 ```sh
 brew install --cask 0furkancolak/tap/atlas-disk
 ```
 
-**Linux** için paket Releases sayfasındadır.
-
-**Windows**, [Scoop](https://scoop.sh) ile:
+**Windows** (x86_64), with [Scoop](https://scoop.sh):
 
 ```powershell
 scoop bucket add 0furkancolak https://github.com/0furkancolak/scoop-bucket
 scoop install atlas-disk
 ```
 
-Kurulum dosyaları [son sürümün sayfasında](https://github.com/0furkancolak/atlas-disk/releases/latest): Mac için `.dmg`, Windows için `-setup.exe`, Debian ve Ubuntu için `.deb`. Windows dosyası imzasız olduğu için ilk açılışta uyarı çıkar.
+**Installers** are on the [page of the latest release](https://github.com/0furkancolak/atlas-disk/releases/latest): `.dmg` for macOS, `setup.exe` for Windows and `.deb` for Debian and Ubuntu (x86_64). A `.tar.gz` for other Linux distributions and `SHA256SUMS` are there as well. The Mac package is signed and approved by Apple. The Windows files are not signed, so Windows warns when you open a copy that you downloaded yourself.
 
-**Hazır paket.** Paketler [Releases](https://github.com/0furkancolak/atlas-disk/releases) sayfasından elle de indirilebilir.
-
-- macOS: `atlas-disk.app` dosyasını Uygulamalar klasörüne taşıyıp çift tıklayabilirsiniz. Program hangi klasörün taranacağını sorar. Paket Apple Silicon ve Intel işlemcide çalışır, imzalı ve Apple onaylıdır. Paketteki `atlas-disk` dosyası aynı programın komut satırı içindir.
-- Windows (x86_64): `atlas-disk.exe` dosyasını `PATH` üzerindeki bir klasöre kopyalayabilirsiniz. Pencere `atlas-disk --gui` ile açılır. Paket imzasızdır, elle indirilirse Windows ilk açılışta uyarır.
-- Linux: `atlas-disk` dosyasını `~/.local/bin` klasörüne, `share` klasörünün içindekileri `~/.local/share` klasörüne kopyalayabilirsiniz. Program böylece uygulama menüsünde de görünür. Çalışması için `libfontconfig1`, `libxkbcommon-x11-0` ve bir Vulkan sürücüsü (örneğin `mesa-vulkan-drivers`) gerekir.
-
-**Kaynaktan.** Güncel kararlı Rust gerekir (1.101 ile denendi):
+**From source**, with a current stable Rust (tried with 1.101):
 
 ```sh
-cargo install --path .                  # yalnızca terminal
-cargo install --path . --features gui   # pencereyle birlikte
+git clone https://github.com/0furkancolak/atlas-disk
+cd atlas-disk
+cargo install --path . --locked                  # terminal only
+cargo install --path . --locked --features gui   # with the window
 ```
 
-Pencere varsayılan derlemede yoktur, çünkü yüzlerce bağımlılık ekler. Linux'ta pencereyi derlemek için `libfontconfig-dev`, `libxkbcommon-x11-dev` ve `libwayland-dev` paketleri de gerekir.
+On Linux, building the window needs `libfontconfig-dev`, `libxkbcommon-x11-dev` and `libwayland-dev`.
 
-## Çalıştırma
+## Quick start
 
 ```sh
-atlas-disk ~/Projects         # treemap ekranını açar
-atlas-disk --plain -n 5 ~     # en büyük 5 klasörü yazar
-atlas-disk --json ~           # sonucu JSON olarak yazar
-
-atlas-disk --show duplicates ~              # aynı içerikli dosyaları bulur
-atlas-disk --show files --older-than 365 ~  # bir yıldır değişmeyen en büyük dosyalar
-atlas-disk --save ocak.atlas ~              # taramayı kaydeder
-atlas-disk --compare ocak.atlas ~           # o günden beri ne büyüdüğünü yazar
+atlas-disk ~/Projects                       # the map in the terminal
+atlas-disk --gui ~/Projects                 # the same folder in the window
+atlas-disk --show duplicates ~              # files with the same contents
+atlas-disk --show files --older-than 365 ~  # the largest files unchanged for a year
+atlas-disk --save january.atlas ~           # save a scan
+atlas-disk --compare january.atlas ~        # what grew since that scan
 ```
 
-Kurmadan `cargo run --release -- ~/Projects` ile de deneyebilirsiniz.
+When you open the app, it asks which folder to scan. A click on a folder in the map zooms into it, and the buttons above the list switch to the largest files, old files, duplicates and the other lists. These keys help most:
 
-Düz mod çıktısı:
-
-```text
-/home/kullanici/proje
-112.9 MiB in 6 files and 5 folders
-
-   60.0 MiB  53.1%  video
-   34.0 MiB  30.1%  foto
-   25.0 MiB  22.1%  foto/tatil
-    4.0 MiB   3.5%  kod
-```
-
-Treemap ekranı (terminalde her kutu ayrı renktedir):
-
-```text
-/home/kullanici/proje
-112.9 MiB in 5 entries
-video/                      foto/                        60.0 MiB  53.2% video/
-60.0 MiB                    34.0 MiB                     34.0 MiB  30.1% foto/
-                                                         14.0 MiB  12.4% yedek.zip
-                                                          4.0 MiB   3.5% kod/
-                                                        900.0 KiB   0.8% notlar.txt
-
-
-
-
-                            yedek.zip          kod/
-                            14.0 MiB
-
-
-                                               notla…
-video/
-q quit  up/down select  enter open  backspace back  r rescan  / search
-```
-
-Sığmayan adlar `…` ile kısaltılır, sığmayan boyutlar kutuya yazılmaz. Seçili girdinin tam adı en alttaki tuş satırının üstünde görünür.
-
-### Tuşlar
-
-| Tuş | İşlev |
+| Key | What it does |
 | --- | --- |
-| yukarı / aşağı, `k` / `j` | Listede gezinir |
-| `PgUp` / `PgDn`, `Home` / `End` | Listede hızlı gezinir |
-| `Enter`, sağ ok, `l` | Seçili klasörü açar |
-| `Backspace`, sol ok, `h` | Üst klasöre döner |
-| `/` | Bütün taramada ada göre arar; `Enter` eşleşmeyi klasöründe gösterir, `Esc` aramayı bitirir |
-| `r` | Yeniden tarar, bulunduğunuz klasörde kalır |
-| Fare | Tık seçer, seçiliye tık açar, tekerlek gezinir, sağ tık üst klasöre döner |
-| `q`, `Esc`, `Ctrl-C` | Çıkar, tarama sürüyorsa iptal eder |
+| Arrow keys, `Enter`, `Backspace` | Select, open a folder, go back to its parent |
+| `Cmd+O`, `Cmd+R` | Choose a folder, scan again |
+| `Cmd+F` | Search by name |
+| `1` to `8` | Open one of the lists |
+| `V`, `C` | Switch between map and rings, change what the colours mean |
+| `Cmd+S`, `Cmd+D` | Save the scan, compare with a saved one |
 
-### Seçenekler
+On Linux and Windows it is `Ctrl` instead of `Cmd`. In the terminal, `/` searches and `q` quits.
 
-| Seçenek | İşlev |
-| --- | --- |
-| `--show KONU` | Klasörler yerine başka bir liste yazar: `folders`, `files` (en büyük dosyalar), `old` (bir yıldır değişmeyen en büyük dosyalar), `types` (türlere göre dağılım), `cleanup` (yeniden oluşturulabilen klasörler), `duplicates` (aynı içerikli dosyalar) |
-| `--csv` | Her dosya ve klasörü tablo olarak yazar: yol, çeşit, tür, bayt, son değişiklik |
-| `--min-size BOYUT` | Yalnızca en az bu boyuttaki dosyalar (`500K`, `10M`, `2G`) |
-| `--older-than GÜN`, `--newer-than GÜN` | Yalnızca bu kadar gündür değişmeyen veya bu süre içinde değişen dosyalar |
-| `--type TÜR` | Yalnızca `video`, `image`, `audio`, `document`, `archive`, `code`, `program` veya `other` dosyaları |
-| `--save DOSYA` | Taramayı yeni bir dosyaya kaydeder |
-| `--open DOSYA` | Taramak yerine kaydedilmiş taramayı gösterir |
-| `--compare DOSYA` | Kaydedilmiş taramadan beri büyüyen ve küçülenleri yazar; `--gui` ile pencerede gösterir |
-| `-p`, `--plain` | Treemap yerine en büyük klasörleri yazar. Çıktı terminal değilse kendiliğinden seçilir. |
-| `-n N`, `--count N`, `--count=N` | Düz modda ve JSON çıktısında yazılacak satır sayısı (varsayılan 20). `--csv` bundan etkilenmez. |
-| `--json` | Sonucu JSON olarak yazar |
-| `--gui` | Pencereyi açar (`gui` özelliğiyle derlendiyse) |
-| `--choose-folder` | Pencereyi açar, taranacak klasörü orada seçtirir |
-| `--all-filesystems` | Klasörün altına bağlanmış başka dosya sistemlerini de tarar |
+## Limits
 
-Süzgeç; treemap, pencere ve bütün çıktılar için geçerlidir. `--save` ise her zaman taramanın tamamını kaydeder.
+- The list of folders that can be created again is only a hint, based on names. Look inside before you delete.
+- A saved scan holds all file names and is not encrypted.
+- Copies that share blocks (APFS, Btrfs) count in full, so deleting one of them may free no space. The search for equal files skips files below 1 MiB.
+- On Windows the tests run on a Windows Server 2022 machine of GitHub, and a picture of the window was checked there. Nobody has used the program there by hand.
+- The present look of the window has not been run on Linux yet. The terminal part was developed and used there.
+- On macOS it was tried on an Apple M4 with macOS 27.3. The Intel half of the Mac package was only started with Rosetta, never used on a real Intel Mac. "Show in Finder", protected folders, iCloud folders and a scan of `/` are untried.
+- The whole tree is kept in memory.
 
-Çıkış kodları: `0` başarılı, `1` verilen klasör veya dosya yok, okunamıyor ya da yazılamıyor, `2` hatalı argüman, `130` tarama treemap ekranında iptal edildi. Program sinyalle durdurulursa kabuk iki modda da 128 + sinyal numarasını gösterir: HUP 129, INT 130, QUIT 131, TERM 143. Windows'ta `Ctrl+Break` ile durdurulan program `0xC000013A` koduyla biter.
+The [full list](docs/usage.md#limits) is in the reference.
 
-## Pencere
+## Documentation
 
-```sh
-atlas-disk --gui ~/Projects   # klasörü tarayıp gösterir
-atlas-disk --choose-folder    # klasörü pencerede seçtirir
-```
+- [Full reference](docs/usage.md): every option and key, how it works, how it was checked, all limits
+- [Changelog](CHANGELOG.md)
+- `atlas-disk --help` shows the options in the terminal
 
-Üstte araç çubuğu, solda liste, ortada çizim, altta seçili öğenin ayrıntıları durur. En alttaki satır taramanın toplamını, süren işi ve okunamayan klasörleri gösterir.
+## Contributing
 
-- **Harita ve halka:** Pencere haritayla açılır. Her kutu bir dosya veya klasördür, alanı diskte kapladığı yerle orantılıdır; klasörlerin içindekiler kendi çerçevelerinin içinde çizilir. Halka görünümünde her halka bir düzey daha derindir, ortada açık klasörün boyutu durur. Klasöre tıklayınca içine yakınlaşılır; halkanın ortasına tıklayınca üst klasöre dönülür. Dosyaya tıklayınca bulunduğu klasör açılır ve dosya seçilir.
-- **Renkler:** Dosya türünü, son değişikliğin yaşını veya derinliği gösterir; anlamları çizimin altında yazar. Haritada yalnızca dosyalar ve içi çizilemeyecek kadar küçük klasörler renklidir. Klasörler en çok yer kaplayan türün ve en yeni değişikliğin rengini alır.
-- **Listeler** (listenin üstündeki düğmeler veya `1`-`8`): klasörün içindekiler, en büyük dosyalar, büyük ve eski dosyalar, türlere göre dağılım, yeniden oluşturulabilenler, aynı içerikliler, karşılaştırma ve süzgeç. Bir satıra tıklayınca öğe çizimde gösterilir; bir türe tıklayınca yalnızca o türün dosyaları kalır. Araç çubuğunun başındaki düğme listeyi gizler ve gösterir.
-- **Menü:** Sağ üstteki üç noktalı düğmede taramayı kaydetme, kaydedilmiş taramayı açma, karşılaştırma, CSV olarak yazma ve renk seçimi bulunur. macOS'ta aynı komutlar menü çubuğundaki File ve View menülerinde de vardır.
-- **Arama:** Bütün taramada ada göre yapılır; büyük küçük harf ve aksan fark etmez ("sarki" yazınca "Şarkı" bulunur).
-- Yeniden taramada bulunduğunuz klasör korunur. Tarama iptal edilirse önceki sonuç ekranda kalır.
-- 760 noktadan dar pencerede liste çizimin yerini alır. Alçak pencerede ayrıntılar ve renklerin anlamı gizlenir.
-- Renkler sistemin açık veya koyu temasını izler; menüden elle de seçilebilir.
+Bug reports and ideas are welcome as an [issue](https://github.com/0furkancolak/atlas-disk/issues). Before a pull request, please run `cargo test --locked`. The tests of the window also need `--features gui`. Please report security problems privately, as described in [SECURITY.md](SECURITY.md). For everything else there is the [Nafru contact page](https://nafru.com/en/contact).
 
-![atlas-disk penceresi, koyu renkler: harita görünümü](docs/ekran-koyu.png)
+## Support
 
-| Tuş | İşlev |
-| --- | --- |
-| oklar, `h` `j` `k` `l`, `Enter`, `Backspace` | Terminaldeki gibi gezinir |
-| `Cmd+F` veya `/` | Arar, `Esc` aramayı kapatır |
-| `Cmd+R` veya `r` | Yeniden tarar, `Esc` taramayı iptal eder |
-| `1`-`8` | Listeleri açar ve kapatır, `Esc` de kapatır |
-| `v`, `c` | Görünümü (harita, halka) ve renklerin anlamını değiştirir |
-| `Cmd+O` | Taranacak klasörü seçtirir |
-| `Cmd+S`, `Cmd+Shift+O` | Taramayı kaydeder, kaydedilmiş taramayı açar |
-| `Cmd+D` | Karşılaştırılacak kaydı seçtirir |
-| `Cmd+E` | Gösterileni CSV olarak yazar |
-| `Cmd+Shift+R` | Seçili girdiyi Finder'da, Windows'ta Explorer'da gösterir; Linux'ta klasörünü açar |
-| `Cmd+T` | Renkleri değiştirir: sistem, açık, koyu |
-| `Tab`, `Shift+Tab` | Düğmeler arasında gezinir, `Enter` basar |
-| `Cmd+Q`, `Cmd+W` | Kapatır |
+If Atlas Disk saves you time, you can support its development through [GitHub Sponsors](https://github.com/sponsors/nafrucom). Every feature stays free either way.
 
-Linux ve Windows'ta `Cmd` yerine `Ctrl` kullanılır. Kısayollar düğmelerin ipuçlarında da yazar.
+## Licence
 
-Simgeler [Lucide](https://lucide.dev) kümesindendir (ISC lisansı, `assets/icons/LICENSE`) ve programın içine gömülüdür. Linux'ta kuruluysa Inter, yoksa Noto Sans, Cantarell veya DejaVu Sans, Windows'ta Segoe UI yazı tipi kullanılır. Ekran görüntüleri macOS'ta alındı, içindeki klasör uydurmadır.
-
-## JSON çıktısı
-
-`--json`; `root`, `bytes`, `files`, `folders`, `skipped_mounts`, `largest_folders` (`path`, `bytes`) ve `unreadable` (`path`, `error`) alanlarını yazar. Boyutlar bayttır, `largest_folders` uzunluğu `-n` ile değişir. UTF-8 olmayan adlardaki geçersiz baytlar `�` ile değiştirilir.
-
-## Nasıl çalışır
-
-1. **Tarama** (`src/scan.rs`): İşlemci sayısına göre 4 ile 16 arası iş parçacığı ortak bir kuyruktan klasör alır, okur ve bulduğu alt klasörleri kuyruğa ekler.
-2. **Boyut**: Dosyanın görünen boyutu değil, diskte ayrılan yer (`st_blocks × 512`) sayılır. Klasörlerin kendi kayıtları da toplama girer; sonuç `du -s` ile aynıdır. Windows'ta dosyanın ayrılan blokları, sıkıştırılmış ve seyrek (sparse) dosyalarda ise gerçekten saklanan bayt sayısı alınır; bir dosyanın ek veri akışları (alternate data stream) sayılmaz.
-3. **Tekrarlar**: Sabit bağlantılı (hard link) dosya bir kez, yolu alfabetik olarak en küçük olan yerde sayılır; diğerleri `(hard link)` etiketiyle 0 bayt görünür. Aynı klasör iki yerde görünüyorsa (bind mount gibi) bir kez taranır.
-4. **Sınırların dışı**: Sembolik bağlantılar izlenmez; yalnızca komutta verdiğiniz klasörün kendisi bağlantı olabilir. Başka dosya sistemleri atlanır ve sayısı bildirilir. Windows'ta birleşim noktaları (junction) da izlenmez; bir klasöre bağlanmış sürücü başka dosya sistemi sayılır.
-5. **Hatalar**: Okunamayan alt klasörler taramayı durdurmaz; içlerine girildiğinde nedeni yazılır. Sayıları ekranda, ilk 10 tanesinin yolu ve nedeni program bitince görünür.
-6. **Yerleşim** (`src/treemap.rs`, `src/sunburst.rs`): Squarified treemap algoritması alanı boyutlarla orantılı kutulara böler. Komşu kutular aynı kenar değerini paylaştığı için hücrelere yuvarlanınca üst üste binmez.
-7. **Paylaşılan mantık**: Tarama, gezinme (`src/browser.rs`) ve yerleşim terminal ile pencerede aynıdır. Pencerenin durumu (`src/gui/model.rs`) çizimden ayrıdır ve penceresiz test edilir. Tarama, arama, süzgeç ve dosya okuma arka planda çalışır.
-8. **Dosya türü** (`src/filetype.rs`): Yalnızca adın uzantısına bakılır, içerik okunmaz.
-9. **Aynı içerikli dosyalar** (`src/duplicates.rs`): Yalnızca istenince çalışır. 1 MiB ve üstü dosyalardan boyutu aynı olanların önce ilk 16 KiB'ı, sonra tamamı okunup 128 bitlik özetleri karşılaştırılır.
-10. **Kayıt** (`src/snapshot.rs`): Tarama, dosya içerikleri olmadan yol, boyut ve tarihleriyle ikili bir dosyaya yazılır. Açılırken her alan denetlenir; bozuk dosya hata verir.
-
-`packaging/package.sh`, paketi `dist/` altında oluşturur.
-
-Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`. Pencere için son ikisine `--features gui` eklenir.
-
-## Sınırlar
-
-- **macOS'ta denenenler** (macOS 27.3, Apple M4): Düz mod, `--json`, `--csv`, `--show`, `--save`, `--open`, `--compare` ve terminal ekranı. Toplamlar `/usr/share`, `/usr/lib` ve bir deneme klasöründe `du` ile aynı çıktı; APFS kopyası, sabit bağlantı, sembolik bağlantı, okunamayan klasör ve iki farklı Unicode biçimindeki Türkçe adlar denendi. Kullanıcı klasörlerine, disklere ve geçici klasöre yazmanın yasaklandığı bir ortamda `--json`, `--csv` ve aynı içerik araması yine tamamlandı; taranan dosyaların tarihleri ve boyutları değişmedi. Pencerede açık ve koyu renkler, dar pencere, menü çubuğu, `Cmd` kısayolları, klasör seçme ve kaydetme pencereleri denendi; pencere kapanınca program da bitti.
-- **Windows'ta** testler GitHub'ın Windows Server 2022 makinesinde, NTFS üzerinde koşar: sabit bağlantı, junction, sıkıştırılmış ve seyrek dosya, uzun yol ve okunamayan klasör. Pencere orada ekran kartı olmadan açılıp ekran görüntüsüne bakıldı. Programı orada elle kullanan olmadı. Explorer'da gösterme, klasör ve dosya seçme pencereleri, ağ diskleri, ReFS, klasöre bağlanmış sürücüler ve OneDrive klasörleri denenmedi.
-- Windows'ta terminalden açılan pencere, o terminal kapatılırsa kapanır.
-- macOS'ta denenmeyenler: Gerçek bir Intel Mac (Intel sürümü Rosetta ile denendi), Finder'da gösterme, tam ekran, sistem teması değişirken pencerenin açık olması, korumalı ve iCloud klasörleri ve `/` taraması. Aşağıdaki maddelerden bunlarla ilgili olanlar sistemin bilinen davranışına dayanır.
-- macOS'ta `~/Library` gibi korumalı klasörler, terminale "Tam Disk Erişimi" izni verilmediyse okunamayanlar arasında görünebilir.
-- macOS'ta `/` taraması denenmedi. macOS 27.3'te `/`, `/Users` ve `/System/Volumes/Data` aynı aygıt numarasını taşıdığı için `/Users` atlanmaz ve iki yolda da görünse bir kez sayılması beklenir; hangi yolun altında görüneceği belli değildir. Doğrudan `~` taranabilir.
-- iCloud'da duran, bu bilgisayara indirilmemiş klasörlerin listelenmesi, macOS'un bu listeleri indirmesine yol açabilir.
-- APFS veya Btrfs kopyaları (clone) ortak blokları paylaşsa bile her kopya tam boyutuyla sayılır. Anlık görüntüler ve silinmiş ama açık duran dosyalar görünmez; toplam bu yüzden `df` ile aynı olmayabilir.
-- Terminaldeki treemap yalnızca açık klasörün bir düzeyini çizer; iç içe görünüm, halka, renk kipleri ve yakınlaşma yalnızca pencerede vardır. Bir hücreye sığmayan küçük girdiler kutu olarak görünmez ama listede yer alır.
-- Kutuların alanı karakter hücrelerine yuvarlandığı için oranlar yaklaşıktır; kesin değerler listededir.
-- Bütün ağaç bellekte tutulur. Linux'ta yaklaşık 190 bin dosyalık bir taramada bellek kullanımı 53 MiB oldu; milyonlarca dosyada bu oranda artar.
-- Sistemin yol uzunluğu sınırını (Linux'ta 4096, macOS'ta 1024 bayt) aşan klasörler okunamayan olarak sayılır.
-- Pencere boyutunun değiştiği anda basılan bir tuş, kullanılan `crossterm` kütüphanesinin davranışı nedeniyle bir sonraki tuşa kadar işlenmeyebilir.
-- Pencerenin eski görünümü Linux'ta sanal ekranda (Xvfb, yazılımla çizim) denendi. Bugünkü görünüm ve ekran sunucusuna ulaşılamadığında verilen hata iletisi Linux'ta henüz çalıştırılmadı; hata iletisinin testi CI'da çalışır. Wayland'de ve gerçek ekran kartıyla denenmedi. Elle seçilen renk kaydedilmez, pencere yeniden açılınca sistemin teması geçerlidir.
-- Pencere açıkken ekran kartı sürücüsü kendi önbelleğini yazabilir (Linux'ta `~/.cache/mesa_shader_cache`). Program bunu denetlemez; terminal kullanımında hiçbir şey yazılmaz.
-- Klasör ve dosya seçme pencereleri Linux'ta masaüstü portalı ister. Linux'taki deneme ortamında portal olmadığı için kaydetme, açma, karşılaştırma ve CSV sahte bir portalla denendi, gerçek seçme penceresi orada görülmedi. Dosya yöneticisini açma sahte bir `xdg-open` ile denendi.
-- Arama kutusu basittir: imleç hep sondadır, metin seçilemez ve Çince gibi dillerin giriş yöntemleri desteklenmez. En büyük 1000 eşleşme listelenir.
-- Pencerede haritada 24 pikselkareden, halkada tam turun yaklaşık binde birinden küçük kalan girdiler çizilmez, yerleri boş kalır. Halka en çok 5 düzey gösterir; daha derine tıklayarak inilebilir.
-- Yakınlaşma yalnızca açık çizimde görünen klasörler arasında olur; uzak bir klasöre atlanınca görünüm doğrudan değişir.
-- Yeniden oluşturulabilen klasörler adlarından tanınır (`node_modules`, `.cache`, yanında `Cargo.toml` olan `target` gibi). Bu yalnızca bir ipucudur, silmeden önce içine bakılmalıdır.
-- Aynı içerik araması 1 MiB'tan küçük dosyalara bakmaz. APFS kopyaları gerçekte ortak blok paylaşıyorsa birini silmek yer açmayabilir. Buluttan indirilmemiş dosyaları okumak onların indirilmesine yol açabilir. Süzgeç veya tarama değişince sonuç silinir, arama yeniden başlatılmalıdır.
-- Karşılaştırma yalnızca aynı klasörün taramaları arasında yapılır. Taşınan veya adı değişen dosya bir yerde silinmiş, öbüründe yeni görünür.
-- Kaydedilmiş tarama yalnızca yazıldığı tür sistemde açılır: Windows'ta yazılan Windows'ta, macOS veya Linux'ta yazılan bu ikisinde.
-- Kayıt dosyası şifresizdir ve bütün dosya adlarını içerir. Yaş, son değişiklik zamanından (mtime) hesaplanır ve tarihler UTC'dir.
-- Terminalde program fareyi kullandığı için metin seçmek çoğu terminalde `Shift` (macOS Terminal'de `Fn`, iTerm2'de `Option`) basılı tutularak yapılır. Boyutlar 1024 tabanlıdır (KiB, MiB); Finder 1000 tabanlı gösterdiği için sayılar farklı görünür.
-- Yanıt vermeyen bir ağ diskinde düz mod bekler; `Ctrl-C` ile durdurabilirsiniz.
-
-## Lisans
-
-[Apache-2.0](LICENSE). Kullanılan kütüphanelerin ve simgelerin lisansları [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) dosyasındadır. Güvenlik sorunları için [SECURITY.md](SECURITY.md), değişiklikler için [CHANGELOG.md](CHANGELOG.md) dosyasına bakabilirsiniz.
+[Apache-2.0](LICENSE). The licences of third party software are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt). Made by [Nafru](https://nafru.com/en).
