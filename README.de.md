@@ -56,7 +56,7 @@ scoop install atlas-disk
 
 **Installationsdateien** finden Sie auf der [Seite der neuesten Version](https://github.com/0furkancolak/atlas-disk/releases/latest): `.dmg` für macOS, `setup.exe` für Windows und `.deb` für Debian und Ubuntu (x86_64). Dort liegen auch ein `.tar.gz` für andere Linux-Distributionen und `SHA256SUMS`. Das Mac-Paket ist signiert und von Apple freigegeben. Die Windows-Dateien sind nicht signiert, deshalb warnt Windows beim Öffnen einer selbst heruntergeladenen Kopie.
 
-**Aus dem Quellcode** mit einem aktuellen stabilen Rust (getestet mit 1.101):
+**Aus dem Quellcode** mit einem aktuellen stabilen Rust:
 
 ```sh
 git clone https://github.com/0furkancolak/atlas-disk
@@ -96,16 +96,13 @@ Unter Linux und Windows gilt `Ctrl` statt `Cmd`. Im Terminal sucht `/`, und `q` 
 - Die Liste der wiederherstellbaren Ordner ist nur ein Hinweis anhand der Namen. Sehen Sie vor dem Löschen hinein.
 - Ein gespeicherter Scan enthält alle Dateinamen und ist nicht verschlüsselt.
 - Kopien mit gemeinsamen Blöcken (APFS, Btrfs) zählen in voller Größe. Eine davon zu löschen, schafft möglicherweise keinen Platz. Die Suche nach gleichen Dateien überspringt Dateien unter 1 MiB.
-- Unter Windows laufen die Tests auf einem Windows Server 2022 von GitHub, dort wurde auch ein Bild des Fensters geprüft. Von Hand hat das Programm dort noch niemand benutzt.
-- Das Fenster in seiner heutigen Form lief noch nicht unter Linux. Der Terminalteil wurde dort entwickelt und benutzt.
-- Unter macOS wurde es auf einem Apple M4 mit macOS 27.3 getestet. Der Intel-Teil des Mac-Pakets wurde nur mit Rosetta gestartet, nie auf einem echten Intel-Mac benutzt. „Im Finder zeigen“, geschützte Ordner, iCloud-Ordner und ein Scan von `/` sind ungetestet.
 - Der gesamte Verzeichnisbaum liegt im Arbeitsspeicher.
 
 Die [vollständige Liste](docs/usage.md#limits) steht in der englischen Referenz.
 
 ## Dokumentation
 
-- [Vollständige Referenz](docs/usage.md) (auf Englisch): alle Optionen und Tasten, Funktionsweise, Tests und sämtliche Grenzen
+- [Vollständige Referenz](docs/usage.md) (auf Englisch): alle Optionen und Tasten, Funktionsweise und sämtliche Grenzen
 - [Änderungen](CHANGELOG.md)
 - `atlas-disk --help` zeigt die Optionen im Terminal (auf Englisch)
 

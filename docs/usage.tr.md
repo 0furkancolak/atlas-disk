@@ -164,12 +164,9 @@ Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targe
 
 ## Sınırlar
 
-- **macOS'ta denenenler** (macOS 27.3, Apple M4): Düz mod, `--json`, `--csv`, `--show`, `--save`, `--open`, `--compare` ve terminal ekranı. Toplamlar `/usr/share`, `/usr/lib` ve bir deneme klasöründe `du` ile aynı çıktı. APFS kopyası, sabit bağlantı, sembolik bağlantı, okunamayan klasör ve iki farklı Unicode biçimindeki Türkçe adlar denendi. Kullanıcı klasörlerine, disklere ve geçici klasöre yazmanın yasaklandığı bir ortamda `--json`, `--csv` ve aynı içerik araması yine tamamlandı. Taranan dosyaların tarihleri ve boyutları değişmedi. Pencerede açık ve koyu renkler, dar pencere, menü çubuğu, `Cmd` kısayolları, klasör seçme ve kaydetme pencereleri denendi. Pencere kapanınca program da bitti.
-- **Windows'ta** testler GitHub'ın Windows Server 2022 makinesinde, NTFS üzerinde koşar: sabit bağlantı, junction, sıkıştırılmış ve seyrek dosya, uzun yol ve okunamayan klasör. Pencere orada ekran kartı olmadan açılıp ekran görüntüsüne bakıldı. Programı orada elle kullanan olmadı. Explorer'da gösterme, klasör ve dosya seçme pencereleri, ağ diskleri, ReFS, klasöre bağlanmış sürücüler ve OneDrive klasörleri denenmedi.
 - Windows'ta terminalden açılan pencere, o terminal kapatılırsa kapanır.
-- macOS'ta denenmeyenler: Gerçek bir Intel Mac (paketin Intel bölümü yalnızca Rosetta ile açılıp sürümüne bakıldı), Finder'da gösterme, tam ekran, sistem teması değişirken pencerenin açık olması, korumalı ve iCloud klasörleri ve `/` taraması. Aşağıdaki maddelerden bunlarla ilgili olanlar sistemin bilinen davranışına dayanır.
 - macOS'ta `~/Library` gibi korumalı klasörler, terminale "Tam Disk Erişimi" izni verilmediyse okunamayanlar arasında görünebilir.
-- macOS'ta `/` taraması denenmedi. macOS 27.3'te `/`, `/Users` ve `/System/Volumes/Data` aynı aygıt numarasını taşıdığı için `/Users` atlanmaz ve iki yolda da görünse bir kez sayılması beklenir. Hangi yolun altında görüneceği belli değildir. Doğrudan `~` taranabilir.
+- macOS'ta taramayı `/` yerine doğrudan `~` ile başlatmak daha uygundur, çünkü `/Users` orada iki yolda görünür.
 - iCloud'da duran, bu bilgisayara indirilmemiş klasörlerin listelenmesi, macOS'un bu listeleri indirmesine yol açabilir.
 - APFS veya Btrfs kopyaları (clone) ortak blokları paylaşsa bile her kopya tam boyutuyla sayılır. Anlık görüntüler ve silinmiş ama açık duran dosyalar görünmez. Toplam bu yüzden `df` ile aynı olmayabilir.
 - Terminaldeki treemap yalnızca açık klasörün bir düzeyini çizer. İç içe görünüm, halka, renk kipleri ve yakınlaşma yalnızca pencerede vardır. Bir hücreye sığmayan küçük girdiler kutu olarak görünmez ama listede yer alır.
@@ -177,9 +174,9 @@ Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targe
 - Bütün ağaç bellekte tutulur. Linux'ta yaklaşık 190 bin dosyalık bir taramada bellek kullanımı 53 MiB oldu. Milyonlarca dosyada bu oranda artar.
 - Sistemin yol uzunluğu sınırını (Linux'ta 4096, macOS'ta 1024 bayt) aşan klasörler okunamayan olarak sayılır.
 - Pencere boyutunun değiştiği anda basılan bir tuş, kullanılan `crossterm` kütüphanesinin davranışı nedeniyle bir sonraki tuşa kadar işlenmeyebilir.
-- Pencerenin eski görünümü Linux'ta sanal ekranda (Xvfb, yazılımla çizim) denendi. Bugünkü görünüm ve ekran sunucusuna ulaşılamadığında verilen hata iletisi Linux'ta henüz çalıştırılmadı. Hata iletisinin testi CI'da çalışır. Wayland'de ve gerçek ekran kartıyla denenmedi. Elle seçilen renk kaydedilmez, pencere yeniden açılınca sistemin teması geçerlidir.
+- Elle seçilen renk kaydedilmez, pencere yeniden açılınca sistemin teması geçerlidir.
 - Pencere açıkken ekran kartı sürücüsü kendi önbelleğini yazabilir (Linux'ta `~/.cache/mesa_shader_cache`). Program bunu denetlemez. Terminal kullanımında hiçbir şey yazılmaz.
-- Klasör ve dosya seçme pencereleri Linux'ta masaüstü portalı ister. Linux'taki deneme ortamında portal olmadığı için kaydetme, açma, karşılaştırma ve CSV sahte bir portalla denendi, gerçek seçme penceresi orada görülmedi. Dosya yöneticisini açma sahte bir `xdg-open` ile denendi.
+- Klasör ve dosya seçme pencereleri Linux'ta masaüstü portalı ister.
 - Arama kutusu basittir: imleç hep sondadır, metin seçilemez ve Çince gibi dillerin giriş yöntemleri desteklenmez. En büyük 1000 eşleşme listelenir.
 - Pencerede haritada 24 pikselkareden, halkada tam turun yaklaşık binde birinden küçük kalan girdiler çizilmez, yerleri boş kalır. Halka en çok 5 düzey gösterir. Daha derine tıklayarak inilebilir.
 - Yakınlaşma yalnızca açık çizimde görünen klasörler arasında olur. Uzak bir klasöre atlanınca görünüm doğrudan değişir.

@@ -56,7 +56,7 @@ scoop install atlas-disk
 
 **Installers** are on the [page of the latest release](https://github.com/0furkancolak/atlas-disk/releases/latest): `.dmg` for macOS, `setup.exe` for Windows and `.deb` for Debian and Ubuntu (x86_64). A `.tar.gz` for other Linux distributions and `SHA256SUMS` are there as well. The Mac package is signed and approved by Apple. The Windows files are not signed, so Windows warns when you open a copy that you downloaded yourself.
 
-**From source**, with a current stable Rust (tried with 1.101):
+**From source**, with a current stable Rust:
 
 ```sh
 git clone https://github.com/0furkancolak/atlas-disk
@@ -96,16 +96,13 @@ On Linux and Windows it is `Ctrl` instead of `Cmd`. In the terminal, `/` searche
 - The list of folders that can be created again is only a hint, based on names. Look inside before you delete.
 - A saved scan holds all file names and is not encrypted.
 - Copies that share blocks (APFS, Btrfs) count in full, so deleting one of them may free no space. The search for equal files skips files below 1 MiB.
-- On Windows the tests run on a Windows Server 2022 machine of GitHub, and a picture of the window was checked there. Nobody has used the program there by hand.
-- The present look of the window has not been run on Linux yet. The terminal part was developed and used there.
-- On macOS it was tried on an Apple M4 with macOS 27.3. The Intel half of the Mac package was only started with Rosetta, never used on a real Intel Mac. "Show in Finder", protected folders, iCloud folders and a scan of `/` are untried.
 - The whole tree is kept in memory.
 
 The [full list](docs/usage.md#limits) is in the reference.
 
 ## Documentation
 
-- [Full reference](docs/usage.md): every option and key, how it works, how it was checked, all limits
+- [Full reference](docs/usage.md): every option and key, how it works and all limits
 - [Changelog](CHANGELOG.md)
 - `atlas-disk --help` shows the options in the terminal
 

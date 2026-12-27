@@ -56,7 +56,7 @@ scoop install atlas-disk
 
 **Kurulum dosyaları** [son sürümün sayfasındadır](https://github.com/0furkancolak/atlas-disk/releases/latest): macOS için `.dmg`, Windows için `setup.exe`, Debian ve Ubuntu için `.deb` (x86_64). Diğer Linux dağıtımları için `.tar.gz` ve `SHA256SUMS` da aynı sayfadadır. Mac paketi imzalıdır ve Apple onaylıdır. Windows dosyaları imzasızdır, bu yüzden elle indirdiğiniz kopyayı açarken Windows uyarı gösterir.
 
-**Kaynaktan** kurmak için güncel kararlı Rust gerekir (1.101 ile denendi):
+**Kaynaktan** kurmak için güncel kararlı Rust gerekir:
 
 ```sh
 git clone https://github.com/0furkancolak/atlas-disk
@@ -96,16 +96,13 @@ Linux ve Windows'ta `Cmd` yerine `Ctrl` kullanılır. Terminalde `/` arar, `q` �
 - Yeniden oluşturulabilen klasörlerin listesi yalnızca adlara dayanan bir ipucudur. Silmeden önce içine bakmak gerekir.
 - Saklanan tarama bütün dosya adlarını içerir ve şifreli değildir.
 - Ortak blok paylaşan kopyalar (APFS, Btrfs) tam boyutla sayılır, birini silmek yer açmayabilir. Aynı içerik araması 1 MiB'tan küçük dosyalara bakmaz.
-- Windows'ta testler GitHub'ın Windows Server 2022 makinesinde koşar, pencerenin ekran görüntüsüne de orada bakıldı. Programı orada elle kullanan olmadı.
-- Pencerenin bugünkü görünümü Linux'ta henüz çalıştırılmadı. Terminal bölümü orada geliştirildi ve kullanıldı.
-- macOS'ta Apple M4 ve macOS 27.3 ile denendi. Mac paketinin Intel bölümü yalnızca Rosetta ile açılıp sürümüne bakılarak denendi, gerçek bir Intel Mac'te kullanılmadı. Finder'da gösterme, korumalı klasörler, iCloud klasörleri ve `/` taraması denenmedi.
 - Bütün ağaç bellekte tutulur.
 
 [Listenin tamamı](docs/usage.tr.md#sınırlar) ayrıntılı başvurudadır.
 
 ## Belgeler
 
-- [Ayrıntılı başvuru](docs/usage.tr.md): bütün seçenekler ve tuşlar, nasıl çalıştığı, nasıl denendiği, sınırların tamamı
+- [Ayrıntılı başvuru](docs/usage.tr.md): bütün seçenekler ve tuşlar, nasıl çalıştığı, sınırların tamamı
 - [Değişiklikler](CHANGELOG.md)
 - `atlas-disk --help` seçenekleri terminalde gösterir (İngilizce)
 

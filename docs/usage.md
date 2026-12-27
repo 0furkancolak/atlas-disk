@@ -164,12 +164,9 @@ Checks during development: `cargo fmt --check`, `cargo clippy --locked --all-tar
 
 ## Limits
 
-- **Tried on macOS** (macOS 27.3, Apple M4): plain mode, `--json`, `--csv`, `--show`, `--save`, `--open`, `--compare` and the terminal screen. The totals for `/usr/share`, `/usr/lib` and a test folder were the same as those of `du`. An APFS copy, a hard link, a symbolic link, a folder without access and Turkish names in two Unicode forms were tried. In an environment that forbade writing to the user's folders, the disks and the temporary folder, `--json`, `--csv` and the search for equal files still finished, and the dates and sizes of the scanned files did not change. In the window, light and dark colours, a narrow window, the menu bar, the `Cmd` shortcuts and the dialogs for choosing a folder and saving were tried. The program ended when the window was closed.
-- **On Windows** the tests run on a Windows Server 2022 machine of GitHub, on NTFS: a hard link, a junction, compressed and sparse files, a long path and a folder without access. The window was opened there without a graphics card and a picture of it was checked. Nobody has used the program there by hand. Showing an entry in Explorer, the dialogs for folders and files, network drives, ReFS, drives that are mounted in a folder and OneDrive folders are untried.
 - On Windows a window that was started from a terminal closes together with that terminal.
-- Untried on macOS: a real Intel Mac (the Intel half of the package was only started with Rosetta), showing an entry in Finder, full screen, a change of the system theme while the window is open, protected and iCloud folders, and a scan of `/`. The points below that concern these rest on the known behaviour of the system.
 - On macOS protected folders such as `~/Library` can appear among the unreadable ones if the terminal has no "Full Disk Access".
-- A scan of `/` is untried on macOS. On macOS 27.3 `/`, `/Users` and `/System/Volumes/Data` have the same device number, so `/Users` should not be skipped and should count once although it is visible at two paths. It is not certain at which path it appears. `~` can be scanned directly.
+- On macOS `~` is a better start for a scan than `/`, because `/Users` is visible at two paths there.
 - Listing folders that are in iCloud and not on this computer can make macOS download these listings.
 - Each copy (clone) on APFS or Btrfs counts in full, even if it shares blocks. Snapshots and files that were deleted but are still open are not visible, so the total can differ from `df`.
 - The treemap in the terminal draws only one level of the open folder. Nesting, rings, colour modes and zooming exist only in the window. Small entries that do not fit into a cell have no box, but they are in the list.
@@ -177,9 +174,9 @@ Checks during development: `cargo fmt --check`, `cargo clippy --locked --all-tar
 - The whole tree is kept in memory. On Linux a scan of about 190 thousand files used 53 MiB, and millions of files need more in the same proportion.
 - Folders whose path is longer than the system allows (4096 bytes on Linux, 1024 on macOS) count as unreadable.
 - A key that is pressed at the moment the window size changes may only take effect with the next key, because of the `crossterm` library.
-- The earlier look of the window was tried on Linux on a virtual screen (Xvfb, drawn by software). The present look, and the message when no display can be reached, have not been run on Linux yet. The test of that message runs in CI. Wayland and a real graphics card are untried. A colour that you choose by hand is not saved, and the theme of the system applies again after a restart.
+- A colour that you choose by hand is not saved, and the theme of the system applies again after a restart.
 - While the window is open, the graphics driver may write its own cache (`~/.cache/mesa_shader_cache` on Linux). The program does not control this. In the terminal nothing is written.
-- The dialogs for folders and files need a desktop portal on Linux. The test environment had none, so saving, opening, comparing and CSV were tried with a stand-in portal, and the real dialog was not seen there. Opening the file manager was tried with a stand-in for `xdg-open`.
+- The dialogs for folders and files need a desktop portal on Linux.
 - The search field is simple: the cursor is always at the end, text cannot be selected, and input methods for languages such as Chinese are not supported. At most 1000 matches are listed, the largest first.
 - Entries smaller than 24 square pixels in the map, or about a thousandth of a full turn in the rings, are not drawn and their place stays empty. The rings show at most 5 levels, and a click goes deeper.
 - Zooming works only between folders that are visible in the open drawing. A jump to a distant folder changes the view at once.
