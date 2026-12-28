@@ -106,13 +106,14 @@ impl Reports {
         }
         let kept = self.kept.as_mut().ok_or("the scan was lost, try again")?;
         let age = kept.scanned.elapsed().as_secs();
+        let report = Arc::clone(&kept.report);
         let text = if request.topic == Topic::Duplicates {
             match kept.duplicates(self.patience)? {
-                Some(found) => plain::duplicates_text(&kept.report, found, request.count),
+                Some(found) => plain::duplicates_text(&report, found, request.count),
                 None => return Ok("Still comparing files. Make the same call again to go on.".to_string()),
             }
         } else {
-            plain::text(&kept.report, request.topic, request.count)
+            plain::text(&report, request.topic, request.count)
         };
         let text = text.map_err(|error| error.to_string())?;
         Ok(format!("{text}\nScanned {age} seconds ago. The sizes are the space taken on the disk.\n"))
@@ -186,15 +187,24 @@ impl Drop for Kept {
 
 pub fn list_disks() -> String {
     let home = cleanup::home().map(|home| format!("Home folder: {}\n", format::clean_name(home.as_os_str())));
-    let mut text = home.unwrap_or_default();
-    #[cfg(feature = "gui")]
-    for disk in crate::disks::list() {
+    home.unwrap_or_default() + &disks()
+}
+
+#[cfg(feature = "gui")]
+fn disks() -> String {
+    let line = |disk: crate::disks::Disk| {
         let (name, path) =
             (format::clean_name(disk.name.as_ref()), format::clean_name(disk.path.as_os_str()));
         let (free, total) = (format::size(disk.free), format::size(disk.total));
-        text.push_str(&format!("Disk {name}: {path}, {free} free of {total}\n"));
-    }
-    text
+        format!("Disk {name}: {path}, {free} free of {total}\n")
+    };
+    crate::disks::list().into_iter().map(line).collect()
+}
+
+/// Without the window there is no way to ask the system for them.
+#[cfg(not(feature = "gui"))]
+fn disks() -> String {
+    String::new()
 }
 
 #[cfg(test)]

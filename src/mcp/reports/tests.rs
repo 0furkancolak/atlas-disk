@@ -53,7 +53,7 @@ fn long_work_goes_on_with_the_next_call() {
 #[test]
 fn bad_arguments_are_explained() {
     let folder = sample();
-    let mut problem = |arguments: Value| Reports::default().report(&arguments).unwrap_err();
+    let problem = |arguments: Value| Reports::default().report(&arguments).unwrap_err();
     let path = folder.path();
     assert!(problem(json!({})).contains("path"));
     assert!(problem(json!({ "path": "relative" })).contains("full path"));

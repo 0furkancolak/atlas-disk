@@ -40,7 +40,6 @@ pub struct Control {
 }
 
 impl Control {
-    #[cfg(any(test, feature = "gui"))]
     pub fn cancel(&self) {
         self.cancelled.store(true, Ordering::Relaxed);
     }
