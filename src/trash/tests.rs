@@ -53,3 +53,17 @@ fn an_application_that_is_running_is_noticed() {
     assert!(system::is_running(program.parent().unwrap()));
     assert!(!system::is_running(&sample().1));
 }
+
+/// Only on a machine of the CI, because it leaves an entry in the real Recycle Bin.
+#[cfg(windows)]
+#[test]
+fn windows_takes_a_folder_and_reports_what_it_cannot_take() {
+    if std::env::var_os("CI").is_none() {
+        return;
+    }
+    let (folder, _) = sample();
+    let target = folder.path().join("code").join("target");
+    system::move_to_trash(&target).unwrap();
+    assert!(!target.exists());
+    assert!(system::move_to_trash(&target).is_err());
+}

@@ -2,16 +2,19 @@ use super::*;
 use crate::scan::{Filesystems, Target};
 use crate::tree::NodeKind;
 
+/// A path without a drive is not complete on Windows.
+const DATA: &str = if cfg!(windows) { "C:/data" } else { "/data" };
+
 /// The way in which a list shows a path below `/data`.
 fn shown(text: &str) -> String {
     let separator = std::path::MAIN_SEPARATOR_STR;
-    text.replace("/data/", &format!("/data{separator}")).replace("modules/", &format!("modules{separator}"))
+    text.replace("/data/", &format!("{DATA}{separator}")).replace("modules/", &format!("modules{separator}"))
 }
 
 const MIB: u64 = 1024 * 1024;
 
 fn report(film_size: u64) -> ScanReport {
-    let mut tree = Tree::new("/data".into(), 0);
+    let mut tree = Tree::new(DATA.into(), 0);
     tree.add(ROOT, "film.mkv".into(), NodeKind::File, film_size);
     let modules = tree.add(ROOT, "node_modules".into(), NodeKind::Folder, 0);
     tree.add(modules, "index.js".into(), NodeKind::File, MIB);
@@ -50,7 +53,7 @@ fn cleanup_says_that_nothing_was_deleted() {
 }
 
 fn saved(report: ScanReport) -> Snapshot {
-    let target = Target { root: "/data".into(), filesystems: Filesystems::RootOnly };
+    let target = Target { root: DATA.into(), filesystems: Filesystems::RootOnly };
     Snapshot { target, saved_at: 0, report }
 }
 

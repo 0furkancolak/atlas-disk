@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Cleaning up in the window: what is safe to delete, what needs a look first and what must stay
 - Moving ticked or selected entries to the Trash, after a confirmation
