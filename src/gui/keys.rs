@@ -54,6 +54,11 @@ pub enum Command {
     MarkAllSafe,
     MoveToTrash,
     ChangeTheme,
+    LookForUpdate,
+    ChangeUpdateChecks,
+    /// Goes on with the update that the window offers.
+    ContinueUpdate,
+    DismissUpdate,
     ToggleMenu,
     StartSearch,
     /// Closes the menu, ends the search, cancels the scan or closes the panel,
@@ -116,6 +121,14 @@ pub fn view_menu() -> Vec<MenuEntry> {
     ]
 }
 
+/// These have no shortcut, because they are rarely needed.
+pub fn update_menu() -> Vec<MenuEntry> {
+    vec![
+        entry("Check for updates", "", Command::LookForUpdate),
+        entry("Check automatically", "", Command::ChangeUpdateChecks),
+    ]
+}
+
 fn entry(label: &'static str, shortcut: &'static str, command: Command) -> MenuEntry {
     MenuEntry { label, shortcut, command }
 }
@@ -127,10 +140,13 @@ pub fn shortcuts() -> Vec<(&'static str, Command)> {
     entries.map(|entry| (entry.shortcut, entry.command)).collect()
 }
 
-/// How the shortcut of a command is written on this system.
+/// How the shortcut of a command is written on this system. Empty without a shortcut.
 pub fn shortcut_label(command: &Command) -> String {
     let mut shortcuts = shortcuts().into_iter();
     let shortcut = shortcuts.find(|(_, other)| other == command).map_or("", |(shortcut, _)| shortcut);
+    if shortcut.is_empty() {
+        return String::new();
+    }
     let (is_shifted, key) = match shortcut.strip_prefix(with_main!("shift-")) {
         Some(key) => (true, key),
         None => (false, shortcut.trim_start_matches(with_main!(""))),

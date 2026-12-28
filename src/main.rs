@@ -29,6 +29,8 @@ mod trash;
 mod tree;
 mod treemap;
 mod ui;
+#[cfg(feature = "gui")]
+mod update;
 
 use std::io::{self, ErrorKind, IsTerminal};
 use std::path::Path;

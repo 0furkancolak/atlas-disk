@@ -3,7 +3,7 @@
 use gpui::{Context, Div, Role, Stateful, div, prelude::*, px};
 
 use super::{AtlasView, Menu, on_click};
-use crate::gui::keys::{Command, MenuEntry, file_menu, shortcut_label, view_menu};
+use crate::gui::keys::{Command, MenuEntry, file_menu, shortcut_label, update_menu, view_menu};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{BAR_HEIGHT, ROW_HEIGHT, key_label, popover};
 
@@ -13,15 +13,17 @@ impl AtlasView {
             return None;
         }
         let row = |entry: MenuEntry| self.menu_row(entry, theme, cx);
-        let line = div().h(px(1.)).my(px(4.)).bg(theme.border);
+        let line = || div().h(px(1.)).my(px(4.)).bg(theme.border);
         let list = popover(theme)
             .occlude()
             .w(px(320.))
             .p(px(4.))
             .children(self.disk_list(theme, cx))
             .children(file_menu().into_iter().map(row))
-            .child(line)
+            .child(line())
             .children(view_menu().into_iter().map(row))
+            .child(line())
+            .children(update_menu().into_iter().map(row))
             .on_mouse_down_out(cx.listener(|view, _, _, cx| {
                 view.menu = Menu::Closed;
                 cx.notify();
@@ -38,6 +40,7 @@ impl AtlasView {
         };
         let text = match command {
             Command::ChangeTheme => format!("{label} (now: {})", self.theme_choice.label()),
+            Command::ChangeUpdateChecks => format!("{label} (now: {})", self.updates.checks.label()),
             _ => label.to_string(),
         };
         let (hover, focus) = (theme.hover, theme.accent);

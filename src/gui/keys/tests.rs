@@ -106,3 +106,8 @@ fn only_commands_that_bring_a_result_work_without_one() {
         assert!(!command.needs_result(), "{command:?}");
     }
 }
+
+#[test]
+fn commands_without_a_shortcut_show_none() {
+    assert_eq!(shortcut_label(&Command::LookForUpdate), "");
+}

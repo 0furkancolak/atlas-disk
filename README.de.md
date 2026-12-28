@@ -26,7 +26,7 @@ Zeigt als Karte im Fenster oder im Terminal, was auf Ihrem Datenträger Platz be
 
 Der Speicher ist fast voll, und jeden Ordner einzeln zu öffnen, um seine Größe zu sehen, dauert Stunden. Der Platz steckt meist dort, wo man ihn nicht vermutet: in `node_modules` alter Projekte, in einem doppelt heruntergeladenen Video, in einer virtuellen Maschine, die seit einem Jahr niemand geöffnet hat.
 
-Atlas Disk durchsucht einen Ordner und zeichnet alles im Verhältnis zu seiner Größe, sodass große Teile sofort auffallen. Danach hilft es beim Aufräumen: Es zeigt, was gefahrlos gelöscht werden kann, was Sie vorher ansehen sollten und was bleiben muss. Ohne Ihre Bestätigung wird nichts gelöscht, und das Netzwerk wird nicht genutzt.
+Atlas Disk durchsucht einen Ordner und zeichnet alles im Verhältnis zu seiner Größe, sodass große Teile sofort auffallen. Danach hilft es beim Aufräumen: Es zeigt, was gefahrlos gelöscht werden kann, was Sie vorher ansehen sollten und was bleiben muss. Ohne Ihre Bestätigung wird nichts gelöscht. Dateinamen und Größen bleiben auf Ihrem Computer, solange Sie keinen Assistenten verbinden.
 
 ## Funktionen
 
@@ -40,6 +40,7 @@ Atlas Disk durchsucht einen Ordner und zeichnet alles im Verhältnis zu seiner G
 - **Geschützte Daten.** Systemordner, Passwörter, E-Mails, Fotomediathek und Projektverläufe lassen sich im Fenster nicht löschen, auch wenn sie ausgewählt sind.
 - **Vergleich mit einem früheren Stand.** Sie können einen Scan speichern und später sehen, was seitdem gewachsen ist.
 - **Filter und Suche.** Das Ergebnis lässt sich nach Größe, Alter und Typ eingrenzen und nach Namen durchsuchen.
+- **Aktualisierungen.** Das Fenster meldet eine neue Version und installiert sie, wenn Sie klicken. Die tägliche Anfrage bei GitHub lässt sich im Menü abschalten.
 - **Terminal und Skripte.** Die Karte gibt es auch im Terminal, etwa auf einem Server ohne Fenster. Ausgegeben wird Text, JSON oder CSV.
 
 ## Installation

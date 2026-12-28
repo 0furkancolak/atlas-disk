@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- The window tells when a new version is out, and installs it when you click. The daily look can be turned off in the menu
+
 ## 0.3.0
 
 - Cleaning up in the window: what is safe to delete, what needs a look first and what must stay

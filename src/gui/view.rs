@@ -13,6 +13,7 @@ mod space;
 mod status;
 mod toolbar;
 mod trash;
+mod updates;
 
 use gpui::{
     App, ClickEvent, Context, FocusHandle, KeyDownEvent, MouseDownEvent, MouseExitEvent, MouseMoveEvent,
@@ -33,6 +34,7 @@ use crate::snapshot::Snapshot;
 use crate::source::{Session, Source};
 use crate::tree::{NodeId, NodeKind};
 use space::Space;
+use updates::{Asked, Updates};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Menu {
@@ -54,6 +56,7 @@ pub struct AtlasView {
     focus: FocusHandle,
     /// Replacing it drops the search for an earlier text.
     search_task: Option<Task<()>>,
+    updates: Updates,
 }
 
 impl AtlasView {
@@ -88,6 +91,7 @@ impl AtlasView {
             disks: Vec::new(),
             focus,
             search_task: None,
+            updates: Updates::new(),
         };
         // In a narrow window the list would hide the chart.
         if view.model.panel().is_none() && !view.space(window).is_narrow {
@@ -102,6 +106,7 @@ impl AtlasView {
             Content::NotChosen(_) => {}
         }
         view.watch_disks(cx);
+        view.watch_updates(cx);
         view
     }
 
@@ -177,6 +182,10 @@ impl AtlasView {
             Command::ToggleShape => self.shape = self.shape.next(),
             Command::NextColorMode => self.color_mode = self.color_mode.next(),
             Command::ChangeTheme => self.theme_choice = self.theme_choice.next(),
+            Command::LookForUpdate => self.look_for_update(Asked::ByUser, cx),
+            Command::ChangeUpdateChecks => self.change_update_checks(),
+            Command::ContinueUpdate => self.continue_update(cx),
+            Command::DismissUpdate => self.dismiss_update(),
             Command::SetFilter(filter) => {
                 if self.model.set_filter(filter) {
                     self.prepare_again(cx);
@@ -311,6 +320,7 @@ impl Render for AtlasView {
             .text_size(BODY_SIZE)
             .child(self.toolbar(&space, &theme, window, cx))
             .child(content.flex_1().min_h_0().w_full())
+            .children(self.update_bar(&theme, cx))
             .children(self.model.browser().map(|browser| self.status_bar(browser, &theme, cx)))
             .children(self.menu(&theme, cx))
     }

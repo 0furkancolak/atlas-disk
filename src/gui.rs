@@ -81,7 +81,9 @@ fn bind_shortcuts(cx: &mut App) {
 fn set_menus(cx: &mut App) {
     let item = |entry: MenuEntry| MenuItem::action(entry.label, Run(entry.command));
     cx.set_menus([
-        Menu::new(APP_NAME).items([MenuItem::action("Quit atlas-disk", Quit)]),
+        Menu::new(APP_NAME).items(
+            keys::update_menu().into_iter().map(item).chain([MenuItem::action("Quit atlas-disk", Quit)]),
+        ),
         Menu::new("File").items(keys::file_menu().into_iter().map(item)),
         Menu::new("View").items(keys::view_menu().into_iter().map(item)),
     ]);
