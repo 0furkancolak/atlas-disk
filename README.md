@@ -38,7 +38,7 @@ Atlas Disk scans a folder and draws everything in proportion to its size, so the
 - **External disks.** Connected disks are listed with their free space, and a click scans one. Cleaning up works on them too, and backups on them stay protected.
 - **Works with Claude.** Claude Desktop and Claude Code can ask Atlas Disk for a report and suggest what to clean up. This connection only reads.
 - **Protected data.** System folders, passwords, mail, photo libraries and the history of projects cannot be deleted from the window, whatever you select.
-- **Updates.** The window tells when a new version is out and installs it when you click. The daily look at GitHub can be turned off in the menu.
+- **Updates.** The window tells when a new version is out and installs it when you click. On Linux it opens the download page. The daily look at GitHub can be turned off in the menu.
 - **Comparison with an earlier scan.** You can save a scan and see later what grew since then.
 - **Filter and search.** Narrow the result down by size, age and type, or search by name.
 - **Terminal and scripts.** The map also works in a terminal, for example on a server where no window can open. The output can be text, JSON or CSV.

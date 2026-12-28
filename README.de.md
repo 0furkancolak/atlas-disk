@@ -40,7 +40,7 @@ Atlas Disk durchsucht einen Ordner und zeichnet alles im Verhältnis zu seiner G
 - **Geschützte Daten.** Systemordner, Passwörter, E-Mails, Fotomediathek und Projektverläufe lassen sich im Fenster nicht löschen, auch wenn sie ausgewählt sind.
 - **Vergleich mit einem früheren Stand.** Sie können einen Scan speichern und später sehen, was seitdem gewachsen ist.
 - **Filter und Suche.** Das Ergebnis lässt sich nach Größe, Alter und Typ eingrenzen und nach Namen durchsuchen.
-- **Aktualisierungen.** Das Fenster meldet eine neue Version und installiert sie, wenn Sie klicken. Die tägliche Anfrage bei GitHub lässt sich im Menü abschalten.
+- **Aktualisierungen.** Das Fenster meldet eine neue Version und installiert sie, wenn Sie klicken. Unter Linux öffnet es die Download-Seite. Die tägliche Anfrage bei GitHub lässt sich im Menü abschalten.
 - **Terminal und Skripte.** Die Karte gibt es auch im Terminal, etwa auf einem Server ohne Fenster. Ausgegeben wird Text, JSON oder CSV.
 
 ## Installation

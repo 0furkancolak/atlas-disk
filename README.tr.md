@@ -38,7 +38,7 @@ Atlas Disk klasörü tarar ve her şeyi boyutuyla orantılı çizer, büyük ola
 - **Harici diskler.** Bağlı diskler boş alanlarıyla listelenir, tıklayınca taranır. Temizleme onlarda da çalışır, içlerindeki yedekler korunur.
 - **Claude ile çalışır.** Claude Desktop ve Claude Code, Atlas Disk'ten rapor alıp neyin temizlenebileceğini önerebilir. Bu bağlantı yalnızca okur.
 - **Korunan veriler.** Sistem klasörleri, parolalar, e-postalar, fotoğraf arşivi ve proje geçmişi, seçilse bile pencereden silinemez.
-- **Güncelleme.** Yeni sürüm çıkınca pencere haber verir, tıkladığınızda indirip kurar. GitHub'a günde bir bakar, bunu menüden kapatabilirsiniz.
+- **Güncelleme.** Yeni sürüm çıkınca pencere haber verir, tıkladığınızda indirip kurar. Linux'ta indirme sayfasını açar. GitHub'a günde bir bakar, bunu menüden kapatabilirsiniz.
 - **Eski taramayla karşılaştırma.** Taramayı saklayabilir, o günden beri neyin büyüdüğünü sonra görebilirsiniz.
 - **Süzgeç ve arama.** Sonuç boyuta, yaşa ve türe göre daraltılabilir, ada göre aranabilir.
 - **Terminal ve betikler.** Harita terminalde de çalışır, örneğin pencere açılamayan bir sunucuda. Çıktı metin, JSON veya CSV olabilir.
