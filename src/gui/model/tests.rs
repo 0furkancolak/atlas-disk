@@ -309,22 +309,17 @@ fn nothing_is_scanned_until_a_folder_is_chosen() {
     assert_eq!(row_names(&model), ["large", "note.txt"]);
 }
 
-/// Holds a project with a folder that cargo creates again, and a node_modules of unknown origin.
-/// The folder stands for the home folder, because the temporary one is a part of the system.
+/// Shows one entry of each group that can be ticked. The rules have their own tests, because
+/// they depend on where the temporary folder of the system is.
 fn cleanup_model() -> (TempDir, Model) {
-    // A hidden folder, which is the default, would look like the folder of a program.
-    let root = tempfile::Builder::new().prefix("atlas").tempdir().unwrap();
-    for folder in ["tool/target", "other/node_modules"] {
-        fs::create_dir_all(root.path().join(folder)).unwrap();
-        fs::write(root.path().join(folder).join("x"), vec![7; 2_000_000]).unwrap();
-    }
-    fs::write(root.path().join("tool/Cargo.toml"), "x").unwrap();
+    let root = sample_folder();
     let mut model = scanned(root.path());
+    let entries = model.browser().unwrap().entries().to_vec();
+    let suggestion = |(entry, safety)| CleanupRow::Entry(Suggestion { entry, safety, reason: "" });
+    let groups = [Safety::Safe, Safety::LookFirst];
+    let cleanup = entries.into_iter().zip(groups).map(suggestion).collect();
     let shown = model.shown.as_mut().unwrap();
-    let found = cleanup::find(&shown.full.tree, Some(&root.path().canonicalize().unwrap()));
-    let mut insights = Insights::new(&shown.full.tree, date::now());
-    insights.cleanup = found.into_iter().map(CleanupRow::Entry).collect();
-    shown.insights = Arc::new(insights);
+    shown.insights = Arc::new(Insights::with_cleanup(cleanup));
     model.open_panel(Panel::Cleanup);
     (root, model)
 }
@@ -332,7 +327,7 @@ fn cleanup_model() -> (TempDir, Model) {
 #[test]
 fn only_safe_entries_are_ticked_together() {
     let (_root, mut model) = cleanup_model();
-    assert_eq!(row_names(&model), ["target", "node_modules"]);
+    assert_eq!(row_names(&model), ["large", "note.txt"]);
     model.mark_all_safe();
     let marked = |model: &Model| [0, 1].map(|row| model.is_marked(model.node_at(row).unwrap()));
     assert_eq!(marked(&model), [true, false]);

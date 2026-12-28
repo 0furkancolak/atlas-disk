@@ -113,6 +113,7 @@ The toolbar is at the top, the list at the left, the drawing in the middle and t
 - **Colours:** They show the file type, the age of the last change or the depth. Their meaning stands below the drawing. In the map only files are coloured, and folders that are too small to draw their contents. Folders take the colour of the type that needs the most space and of the newest change.
 - **Lists** (the buttons above the list, or `1` to `8`): contents of the folder, largest files, large old files, totals by type, cleaning up, equal files, comparison and filter. A click on a line shows the entry in the drawing, and a click on a type leaves only the files of that type. The first button of the toolbar hides and shows the list.
 - **Clean up:** The list has three groups. *Safe to delete* are caches and build folders that programs create again. *Look first* are applications, installers in the Downloads folder, virtual machines and similar things that only you can judge. *Do not delete here* are large entries that must stay, with the reason. Tick entries with a click or `Space`, or tick the whole first group with one button. Before anything moves to the Trash, a dialog names the entries and their size. Afterwards the folder is scanned again. The Trash button below the drawing does the same with any selected entry.
+- **Disks:** The first screen and the menu list the connected disks with their free space, external ones too. A click scans one. A disk appears about two seconds after it was connected. Network disks, optical drives and read-only disk images are left out, but **Choose folder** can still open them.
 - **Menu:** The button with three dots at the top right saves the scan, opens a saved one, compares, writes CSV and changes the colours. On macOS the File and View menus of the menu bar have the same commands.
 - **Search:** It covers the whole scan by name. Upper and lower case and accents make no difference ("sarki" finds "Şarkı").
 - A new scan keeps the folder that you are in. If you cancel it, the previous result stays on screen.
@@ -170,7 +171,9 @@ Checks during development: `cargo fmt --check`, `cargo clippy --locked --all-tar
 
 - On Windows a window that was started from a terminal closes together with that terminal.
 - On macOS protected folders such as `~/Library` can appear among the unreadable ones if the terminal has no "Full Disk Access".
-- On macOS `~` is a better start for a scan than `/`, because `/Users` is visible at two paths there.
+- A scan of the whole startup disk also meets folders that only the system may read. They are counted as unreadable.
+- Other systems, accounts and Time Machine backups on external disks are recognised by the names of their folders.
+- USB sticks have no Recycle Bin on Windows, so entries on them cannot be moved there. The program says so and leaves them where they are.
 - Listing folders that are in iCloud and not on this computer can make macOS download these listings.
 - Each copy (clone) on APFS or Btrfs counts in full, even if it shares blocks. Snapshots and files that were deleted but are still open are not visible, so the total can differ from `df`.
 - The treemap in the terminal draws only one level of the open folder. Nesting, rings, colour modes and zooming exist only in the window. Small entries that do not fit into a cell have no box, but they are in the list.

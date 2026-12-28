@@ -11,6 +11,7 @@ use crate::format;
 use crate::gui::icons::{Icon, spinner};
 use crate::gui::keys::Command;
 use crate::gui::model::NoticeKind;
+use crate::gui::panel::Panel;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{ROW_HEIGHT, SMALL_SIZE, Tip};
 use crate::tree::ROOT;
@@ -22,6 +23,7 @@ impl AtlasView {
         let notes = [
             self.progress_note(theme, cx),
             self.notice_note(theme, cx),
+            self.cleanup_note(theme, cx),
             self.filter_note(theme, cx),
             self.saved_note(theme),
             omissions_note(browser, theme),
@@ -68,6 +70,32 @@ impl AtlasView {
         let tip = Tip::new(notice.text.clone()).show(theme);
         let icon = icon.draw(NOTE_ICON_SIZE, color);
         Some(note("notice", icon, notice.text.clone(), theme).tooltip(tip).child(close).into_any_element())
+    }
+
+    /// Leads to the list for cleaning up, unless it is open already.
+    fn cleanup_note(&self, theme: &Theme, cx: &Context<Self>) -> Option<AnyElement> {
+        let bytes = self.model.insights()?.safe_to_delete();
+        if bytes == 0 || self.model.panel() == Some(Panel::Cleanup) {
+            return None;
+        }
+        let (hover, focus) = (theme.hover, theme.accent);
+        let text = format!("{} safe to delete", format::size(bytes));
+        let icon = Icon::Cleanup.draw(NOTE_ICON_SIZE, theme.accent);
+        let note = note("cleanup-note", icon, text.clone(), theme)
+            .role(Role::Button)
+            .aria_label(text)
+            .tab_index(0)
+            .flex_none()
+            .px(px(4.))
+            .rounded(px(4.))
+            .border_1()
+            .border_color(gpui::transparent_black())
+            .cursor_pointer()
+            .hover(move |style| style.bg(hover))
+            .focus_visible(move |style| style.border_color(focus))
+            .tooltip(Tip::new("Show what can be cleaned up").show(theme))
+            .on_click(on_click(Command::TogglePanel(Panel::Cleanup), cx));
+        Some(note.into_any_element())
     }
 
     fn filter_note(&self, theme: &Theme, cx: &Context<Self>) -> Option<AnyElement> {

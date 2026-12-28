@@ -4,6 +4,10 @@
 
 - Cleaning up in the window: what is safe to delete, what needs a look first and what must stay
 - Moving ticked or selected entries to the Trash, after a confirmation
+- The connected disks with their free space on the first screen and in the menu, external ones too. A click scans one
+- After a scan the window says how much is safe to delete
+- Backups and systems on other disks are protected
+- A scan of `/` on macOS shows every file at its usual path
 - `--show cleanup` prints the same three groups
 
 ## 0.2.0

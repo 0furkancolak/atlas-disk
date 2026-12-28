@@ -95,6 +95,29 @@ fn the_system_and_other_accounts_are_protected() {
     assert!(is_protected("/media/ada/Disk"));
 }
 
+#[test]
+fn systems_accounts_and_backups_on_other_disks_are_protected() {
+    let protection = |path: &str| on_other_disk(&path.split('/').collect::<Vec<_>>());
+    for path in [
+        "System/Library",
+        "Windows/System32",
+        ".Spotlight-V100",
+        "Backups.backupdb/Mac/Latest",
+        "2026-12-28-101500.backup/Data/film.mkv",
+        "Mac.backupbundle/bands/1",
+        "Users/bob/.ssh/id_ed25519",
+        "Users/bob/Library/Mail",
+    ] {
+        assert!(protection(path).is_some_and(|protection| protection.covers_contents), "{path}");
+    }
+    for path in ["Users", "Users/bob", "home/bob", "Users/bob/Documents"] {
+        assert!(protection(path).is_some_and(|protection| !protection.covers_contents), "{path}");
+    }
+    for path in ["film.mkv", "Projects/app/target", "Users/bob/film.mkv", "Archive/old.backup"] {
+        assert_eq!(protection(path), None, "{path}");
+    }
+}
+
 #[cfg(windows)]
 #[test]
 fn the_system_and_other_accounts_are_protected() {

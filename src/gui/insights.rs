@@ -57,6 +57,20 @@ impl Insights {
         }
     }
 
+    #[cfg(test)]
+    pub fn with_cleanup(cleanup: Vec<CleanupRow>) -> Self {
+        Self { cleanup, ..Self::default() }
+    }
+
+    /// Bytes that programs create again.
+    pub fn safe_to_delete(&self) -> u64 {
+        let safe = self.cleanup.iter().find_map(|row| match row {
+            CleanupRow::Heading { safety: Safety::Safe, bytes, .. } => Some(*bytes),
+            _ => None,
+        });
+        safe.unwrap_or(0)
+    }
+
     pub fn traits(&self, node: NodeId) -> Option<Traits> {
         self.traits.get(node.index()).copied()
     }

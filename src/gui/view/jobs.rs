@@ -7,6 +7,7 @@ use gpui::Context;
 
 use super::AtlasView;
 use crate::date;
+use crate::disks;
 use crate::duplicates;
 use crate::gui::model::StartedScan;
 use crate::search;
@@ -14,8 +15,31 @@ use crate::snapshot::Snapshot;
 
 /// How often a running scan is drawn again.
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(50);
+/// How soon a disk appears after it was connected.
+const DISKS_INTERVAL: Duration = Duration::from_secs(2);
 
 impl AtlasView {
+    /// Looks for connected disks for as long as they are shown.
+    pub(super) fn watch_disks(&self, cx: &Context<Self>) {
+        cx.spawn(async move |view, cx| {
+            let mut is_first = true;
+            while let Ok(is_shown) = view.update(cx, |view, _| view.shows_disks()) {
+                if is_shown || is_first {
+                    is_first = false;
+                    let found = cx.background_executor().spawn(async { disks::list() }).await;
+                    let _ = view.update(cx, |view, cx| {
+                        if view.disks != found {
+                            view.disks = found;
+                            cx.notify();
+                        }
+                    });
+                }
+                cx.background_executor().timer(DISKS_INTERVAL).await;
+            }
+        })
+        .detach();
+    }
+
     pub(super) fn wait_for_started(&mut self, started: Option<StartedScan>, cx: &mut Context<Self>) {
         if let Some(started) = started {
             self.wait_for(started, cx);

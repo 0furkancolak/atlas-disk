@@ -35,6 +35,7 @@ Atlas Disk durchsucht einen Ordner und zeichnet alles im Verhältnis zu seiner G
 - **Dateien mit gleichem Inhalt.** Verglichen wird zuerst die Größe, dann ein Hash des Inhalts.
 - **Große Dateien, die niemand mehr anfasst.** Die größten seit einem Jahr unveränderten Dateien haben eine eigene Liste.
 - **Aufräumen.** Caches, Build-Ordner, alte Installationsdateien und Programme stehen in drei Gruppen: gefahrlos löschbar, erst ansehen, nicht löschen. Was Sie ankreuzen, kommt in den Papierkorb und lässt sich zurücklegen.
+- **Externe Laufwerke.** Angeschlossene Laufwerke stehen mit ihrem freien Platz in einer Liste, ein Klick durchsucht eines davon. Aufräumen funktioniert auch dort, Backups darauf bleiben geschützt.
 - **Geschützte Daten.** Systemordner, Passwörter, E-Mails, Fotomediathek und Projektverläufe lassen sich im Fenster nicht löschen, auch wenn sie ausgewählt sind.
 - **Vergleich mit einem früheren Stand.** Sie können einen Scan speichern und später sehen, was seitdem gewachsen ist.
 - **Filter und Suche.** Das Ergebnis lässt sich nach Größe, Alter und Typ eingrenzen und nach Namen durchsuchen.
@@ -79,7 +80,7 @@ atlas-disk --save januar.atlas ~            # Scan speichern
 atlas-disk --compare januar.atlas ~         # was seitdem gewachsen ist
 ```
 
-Nach dem Öffnen fragt die App, welchen Ordner sie durchsuchen soll. Ein Klick auf einen Ordner in der Karte zoomt hinein. Über die Schaltflächen oberhalb der Liste wechseln Sie zu den größten Dateien, alten Dateien, Duplikaten und den übrigen Listen. Die nützlichsten Tasten:
+Nach dem Öffnen zeigt die App Ihre Laufwerke, und Sie können auch einen Ordner wählen. Nach dem Scan steht in der untersten Zeile, wie viel sich gefahrlos löschen lässt. Ein Klick auf einen Ordner in der Karte zoomt hinein. Über die Schaltflächen oberhalb der Liste wechseln Sie zu den größten Dateien, alten Dateien, Duplikaten und den übrigen Listen. Die nützlichsten Tasten:
 
 | Taste | Wirkung |
 | --- | --- |

@@ -4,6 +4,8 @@ mod cli;
 mod compare;
 mod csv;
 mod date;
+#[cfg(feature = "gui")]
+mod disks;
 mod duplicates;
 mod filetype;
 mod filter;

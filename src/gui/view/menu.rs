@@ -16,8 +16,9 @@ impl AtlasView {
         let line = div().h(px(1.)).my(px(4.)).bg(theme.border);
         let list = popover(theme)
             .occlude()
-            .w(px(280.))
+            .w(px(320.))
             .p(px(4.))
+            .children(self.disk_list(theme, cx))
             .children(file_menu().into_iter().map(row))
             .child(line)
             .children(view_menu().into_iter().map(row))

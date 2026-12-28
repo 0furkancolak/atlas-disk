@@ -3,6 +3,7 @@
 mod chart_area;
 mod details;
 mod dialogs;
+mod disks;
 mod empty;
 mod filter_panel;
 mod jobs;
@@ -27,6 +28,7 @@ use super::palette::ColorMode;
 use super::panel::Panel;
 use super::theme::{Theme, ThemeChoice};
 use super::widgets::BODY_SIZE;
+use crate::disks::Disk;
 use crate::snapshot::Snapshot;
 use crate::source::{Session, Source};
 use crate::tree::{NodeId, NodeKind};
@@ -47,6 +49,8 @@ pub struct AtlasView {
     chart: Chart,
     list_scroll: UniformListScrollHandle,
     menu: Menu,
+    /// Connected now.
+    disks: Vec<Disk>,
     focus: FocusHandle,
     /// Replacing it drops the search for an earlier text.
     search_task: Option<Task<()>>,
@@ -81,6 +85,7 @@ impl AtlasView {
             chart: Chart::default(),
             list_scroll: UniformListScrollHandle::new(),
             menu: Menu::Closed,
+            disks: Vec::new(),
             focus,
             search_task: None,
         };
@@ -96,6 +101,7 @@ impl AtlasView {
             Content::Scan(Session { source: Source::Saved(saved), .. }) => view.show_saved(*saved, cx),
             Content::NotChosen(_) => {}
         }
+        view.watch_disks(cx);
         view
     }
 
@@ -153,6 +159,10 @@ impl AtlasView {
                 self.wait_for_started(started, cx);
             }
             Command::ScanHome => self.scan_home(cx),
+            Command::ScanDisk(disk) => {
+                let started = self.model.scan_folder(disk);
+                self.wait_for_started(started, cx);
+            }
             Command::ChooseFolder => self.choose_folder(cx),
             Command::OpenScan => self.open_scan(cx),
             Command::SaveScan => self.save_scan(cx),

@@ -23,6 +23,14 @@ fn folders_take_the_main_type_and_the_latest_change_of_their_contents() {
 }
 
 #[test]
+fn only_the_safe_group_is_offered_for_deleting() {
+    let heading = |safety, bytes| CleanupRow::Heading { safety, entries: 1, bytes };
+    let offered = |rows: Vec<CleanupRow>| Insights::with_cleanup(rows).safe_to_delete();
+    assert_eq!(offered(vec![heading(Safety::Safe, 5), heading(Safety::LookFirst, 9)]), 5);
+    assert_eq!(offered(vec![heading(Safety::Keep, 9)]), 0);
+}
+
+#[test]
 fn an_empty_folder_keeps_its_own_time() {
     let mut tree = Tree::new("/".into(), 0);
     tree.set_modified(ROOT, 7);

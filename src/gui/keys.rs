@@ -1,5 +1,7 @@
 //! Which key does what in the window.
 
+use std::path::PathBuf;
+
 use gpui::{Action, Keystroke};
 
 use super::panel::Panel;
@@ -33,6 +35,7 @@ pub enum Command {
     Rescan,
     ChooseFolder,
     ScanHome,
+    ScanDisk(PathBuf),
     OpenScan,
     SaveScan,
     CompareWithScan,

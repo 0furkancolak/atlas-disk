@@ -113,6 +113,7 @@ atlas-disk --choose-folder    # klasörü pencerede seçtirir
 - **Renkler:** Dosya türünü, son değişikliğin yaşını veya derinliği gösterir. Anlamları çizimin altında yazar. Haritada yalnızca dosyalar ve içi çizilemeyecek kadar küçük klasörler renklidir. Klasörler en çok yer kaplayan türün ve en yeni değişikliğin rengini alır.
 - **Listeler** (listenin üstündeki düğmeler veya `1`-`8`): klasörün içindekiler, en büyük dosyalar, büyük ve eski dosyalar, türlere göre dağılım, temizleme, aynı içerikliler, karşılaştırma ve süzgeç. Bir satıra tıklayınca öğe çizimde gösterilir. Bir türe tıklayınca yalnızca o türün dosyaları kalır. Araç çubuğunun başındaki düğme listeyi gizler ve gösterir.
 - **Temizleme:** Listede üç grup vardır. *Safe to delete* grubunda programların yeniden oluşturduğu önbellekler ve derleme klasörleri durur. *Look first* grubunda uygulamalar, İndirilenler'deki kurulum dosyaları, sanal makineler gibi yalnızca sizin karar verebileceğiniz öğeler bulunur. *Do not delete here* grubu, kalması gereken büyük öğeleri nedeniyle birlikte gösterir. Öğeler tıklayarak veya boşluk tuşuyla işaretlenir, ilk grubun tamamı tek düğmeyle işaretlenebilir. Taşımadan önce bir pencere öğeleri ve boyutlarını gösterip onay ister. Ardından klasör yeniden taranır. Çizimin altındaki çöp düğmesi aynı işi seçili herhangi bir öğe için yapar.
+- **Diskler:** İlk ekran ve menü, harici olanlarla birlikte bağlı diskleri boş alanlarıyla gösterir. Tıklayınca disk taranır. Yeni takılan disk yaklaşık iki saniye içinde listeye gelir. Ağ diskleri, optik sürücüler ve salt okunur disk görüntüleri listede yoktur, **Choose folder** ile yine açılabilirler.
 - **Menü:** Sağ üstteki üç noktalı düğmede taramayı kaydetme, kaydedilmiş taramayı açma, karşılaştırma, CSV olarak yazma ve renk seçimi bulunur. macOS'ta aynı komutlar menü çubuğundaki File ve View menülerinde de vardır.
 - **Arama:** Bütün taramada ada göre yapılır. Büyük küçük harf ve aksan fark etmez ("sarki" yazınca "Şarkı" bulunur).
 - Yeniden taramada bulunduğunuz klasör korunur. Tarama iptal edilirse önceki sonuç ekranda kalır.
@@ -170,7 +171,9 @@ Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targe
 
 - Windows'ta terminalden açılan pencere, o terminal kapatılırsa kapanır.
 - macOS'ta `~/Library` gibi korumalı klasörler, terminale "Tam Disk Erişimi" izni verilmediyse okunamayanlar arasında görünebilir.
-- macOS'ta taramayı `/` yerine doğrudan `~` ile başlatmak daha uygundur, çünkü `/Users` orada iki yolda görünür.
+- Açılış diskinin tamamı taranırken yalnızca sistemin okuyabildiği klasörlere de rastlanır. Bunlar okunamayan olarak sayılır.
+- Harici disklerdeki başka sistemler, hesaplar ve Time Machine yedekleri klasör adlarından tanınır.
+- Windows'ta USB belleklerin Geri Dönüşüm Kutusu yoktur, bu yüzden üzerlerindeki öğeler taşınamaz. Program bunu söyler ve öğeyi yerinde bırakır.
 - iCloud'da duran, bu bilgisayara indirilmemiş klasörlerin listelenmesi, macOS'un bu listeleri indirmesine yol açabilir.
 - APFS veya Btrfs kopyaları (clone) ortak blokları paylaşsa bile her kopya tam boyutuyla sayılır. Anlık görüntüler ve silinmiş ama açık duran dosyalar görünmez. Toplam bu yüzden `df` ile aynı olmayabilir.
 - Terminaldeki treemap yalnızca açık klasörün bir düzeyini çizer. İç içe görünüm, halka, renk kipleri ve yakınlaşma yalnızca pencerede vardır. Bir hücreye sığmayan küçük girdiler kutu olarak görünmez ama listede yer alır.

@@ -13,6 +13,7 @@ const SYSTEM: &str = "Belongs to the system or to installed programs";
 const MAIN_FOLDER: &str = "One of the main folders of your account";
 const PROGRAM_DATA: &str = "Data of programs, delete it in the program itself";
 const SECRETS: &str = "Holds keys and passwords";
+const BACKUP: &str = "A backup, delete it in the program that made it";
 
 /// Folders at the top of a disk.
 #[cfg(target_os = "macos")]
@@ -44,6 +45,24 @@ const SYSTEM_FOLDERS: &[&str] = &[
 
 /// Folders whose contents are other disks.
 const MOUNT_FOLDERS: &[&[&str]] = &[&["Volumes"], &["mnt"], &["media"], &["run", "media"]];
+
+/// Folders at the top of any disk that belong to a system on it or to its backups.
+const FOLDERS_OF_OTHER_DISKS: &[(&str, &str)] = &[
+    ("System", SYSTEM),
+    ("Windows", SYSTEM),
+    ("Program Files", SYSTEM),
+    ("Program Files (x86)", SYSTEM),
+    ("System Volume Information", SYSTEM),
+    ("lost+found", SYSTEM),
+    (".Spotlight-V100", SYSTEM),
+    (".fseventsd", SYSTEM),
+    (".DocumentRevisions-V100", SYSTEM),
+    ("Backups.backupdb", BACKUP),
+];
+/// Time Machine names its backups by their date and one of these.
+const BACKUP_ENDINGS: &[&str] = &[".backup", ".previous", ".inprogress", ".backupbundle"];
+/// Where a system keeps the accounts.
+const ACCOUNT_FOLDERS: &[&str] = &["Users", "home"];
 
 /// Folders below the home folder that are protected with everything in them.
 const PRIVATE_FOLDERS: &[(&[&str], &str)] = &[
@@ -184,13 +203,34 @@ fn outside_home(names: &[&str]) -> Option<Protection> {
         if starts_with(names, mounts) {
             // `/media/user/disk` has the name of the user in between, so the disk is one deeper there.
             let depth = if is(names[names.len().min(mounts.len()) - 1], "media") { 2 } else { 1 };
-            return (names.len() <= mounts.len() + depth).then_some(only("A whole disk"));
+            return match names.get(mounts.len() + depth..) {
+                None | Some([]) => Some(only("A whole disk")),
+                Some(names) => on_other_disk(names),
+            };
         }
     }
     if starts_with(&["Applications", "Utilities"], names) {
         return Some(only(SYSTEM));
     }
     SYSTEM_FOLDERS.iter().any(|folder| is(names[0], folder)).then_some(all(SYSTEM))
+}
+
+/// `names` starts at the top of the disk.
+fn on_other_disk(names: &[&str]) -> Option<Protection> {
+    if let Some((_, reason)) = FOLDERS_OF_OTHER_DISKS.iter().find(|(folder, _)| is(names[0], folder)) {
+        return Some(all(reason));
+    }
+    if BACKUP_ENDINGS.iter().any(|ending| names[0].to_ascii_lowercase().ends_with(ending)) {
+        return Some(all(BACKUP));
+    }
+    if ACCOUNT_FOLDERS.iter().any(|folder| is(names[0], folder)) {
+        return if names.len() <= 2 {
+            Some(only("Holds the files of an account"))
+        } else {
+            in_home(&names[2..])
+        };
+    }
+    None
 }
 
 fn starts_with(names: &[&str], folder: &[&str]) -> bool {

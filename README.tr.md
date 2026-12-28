@@ -35,6 +35,7 @@ Atlas Disk klasörü tarar ve her şeyi boyutuyla orantılı çizer, büyük ola
 - **Aynı içerikli dosyalar.** Önce boyutu, sonra içeriğin özetini karşılaştırır.
 - **Uzun süredir dokunulmayan büyük dosyalar.** Bir yıldır değişmeyen en büyük dosyaların ayrı bir listesi vardır.
 - **Temizleme.** Önbellekler, derleme klasörleri, eski kurulum dosyaları ve uygulamalar üç grupta listelenir: güvenle silinebilir, önce bakılmalı, silinmemeli. İşaretledikleriniz Çöp Sepeti'ne taşınır, isterseniz geri alabilirsiniz.
+- **Harici diskler.** Bağlı diskler boş alanlarıyla listelenir, tıklayınca taranır. Temizleme onlarda da çalışır, içlerindeki yedekler korunur.
 - **Korunan veriler.** Sistem klasörleri, parolalar, e-postalar, fotoğraf arşivi ve proje geçmişi, seçilse bile pencereden silinemez.
 - **Eski taramayla karşılaştırma.** Taramayı saklayabilir, o günden beri neyin büyüdüğünü sonra görebilirsiniz.
 - **Süzgeç ve arama.** Sonuç boyuta, yaşa ve türe göre daraltılabilir, ada göre aranabilir.
@@ -79,7 +80,7 @@ atlas-disk --save ocak.atlas ~              # taramayı saklar
 atlas-disk --compare ocak.atlas ~           # o taramadan beri büyüyenler
 ```
 
-Uygulama açılınca hangi klasörün taranacağını sorar. Haritada bir klasöre tıklayınca içine yakınlaşılır. Listenin üstündeki düğmelerle en büyük dosyalara, eski dosyalara, aynı içeriklilere ve diğer listelere geçebilirsiniz. En çok işe yarayan tuşlar:
+Uygulama açılınca disklerinizi gösterir, dilerseniz bir klasör de seçebilirsiniz. Tarama bitince en alttaki satırda ne kadar yerin güvenle silinebileceği yazar. Haritada bir klasöre tıklayınca içine yakınlaşılır. Listenin üstündeki düğmelerle en büyük dosyalara, eski dosyalara, aynı içeriklilere ve diğer listelere geçebilirsiniz. En çok işe yarayan tuşlar:
 
 | Tuş | İşlevi |
 | --- | --- |

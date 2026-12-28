@@ -1,7 +1,8 @@
 //! The state that the scan threads share: folders still to read and everything found so far.
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -134,6 +135,12 @@ impl Shared {
     }
 }
 
+/// macOS shows the files of the startup disk twice, below `/` and in this folder.
+/// People know them by the first path, so the whole disk is scanned without the second one.
+fn is_second_view(root: &OsStr, path: &Path) -> bool {
+    cfg!(target_os = "macos") && root == "/" && path == Path::new("/System/Volumes/Data")
+}
+
 impl State {
     fn progress(&self) -> Progress {
         self.final_progress.unwrap_or(Progress {
@@ -159,6 +166,9 @@ impl State {
             return;
         }
         let path = job.path.join(&entry.name);
+        if is_second_view(&self.report.tree.node(ROOT).name, &path) {
+            return;
+        }
         let node = self.report.tree.add(job.node, entry.name, NodeKind::Folder, entry.allocated);
         self.report.tree.set_modified(node, entry.modified);
         self.report.folders += 1;
@@ -193,3 +203,6 @@ impl State {
         }
     }
 }
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests;

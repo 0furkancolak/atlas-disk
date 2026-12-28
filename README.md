@@ -35,6 +35,7 @@ Atlas Disk scans a folder and draws everything in proportion to its size, so the
 - **Files with the same contents.** It compares the size first and then a hash of the contents.
 - **Large files nobody touched.** The largest files that did not change for a year get a list of their own.
 - **Clean up.** Caches, build folders, old installers and applications are listed in three groups: safe to delete, look first, do not delete. What you tick moves to the Trash, so you can put it back.
+- **External disks.** Connected disks are listed with their free space, and a click scans one. Cleaning up works on them too, and backups on them stay protected.
 - **Protected data.** System folders, passwords, mail, photo libraries and the history of projects cannot be deleted from the window, whatever you select.
 - **Comparison with an earlier scan.** You can save a scan and see later what grew since then.
 - **Filter and search.** Narrow the result down by size, age and type, or search by name.
@@ -79,7 +80,7 @@ atlas-disk --save january.atlas ~           # save a scan
 atlas-disk --compare january.atlas ~        # what grew since that scan
 ```
 
-When you open the app, it asks which folder to scan. A click on a folder in the map zooms into it, and the buttons above the list switch to the largest files, old files, duplicates and the other lists. These keys help most:
+When you open the app, it shows your disks and lets you choose a folder. After the scan, the line at the bottom says how much is safe to delete. A click on a folder in the map zooms into it, and the buttons above the list switch to the largest files, old files, duplicates and the other lists. These keys help most:
 
 | Key | What it does |
 | --- | --- |

@@ -20,7 +20,7 @@ const MIN_HEIGHT_WITH_LISTS: Pixels = px(560.);
 const INTRODUCED: [Panel; 5] =
     [Panel::Files, Panel::OldFiles, Panel::Cleanup, Panel::Duplicates, Panel::Changes];
 const PURPOSE: &str = "atlas-disk scans a folder and draws every file in it as a box. The larger the box, \
-    the more space the file takes. Nothing in the folder is changed or deleted.";
+    the more space the file takes. Nothing is deleted without your confirmation.";
 
 impl AtlasView {
     /// Before the first result.
@@ -81,11 +81,14 @@ impl AtlasView {
             .flex()
             .flex_col()
             .gap(px(16.))
-            .child(title("Which folder do you want to see?"))
+            .child(title("What do you want to see?"))
             .child(div().text_color(theme.muted).child(PURPOSE))
             .children(self.model.notice.as_ref().map(|notice| problem(notice, theme)))
+            .children(self.disk_list(theme, cx))
             .child(actions)
-            .when(window_height >= MIN_HEIGHT_WITH_LISTS, |column| column.child(introduction(theme)));
+            .when(window_height >= MIN_HEIGHT_WITH_LISTS + self.disk_list_height(), |column| {
+                column.child(introduction(theme))
+            });
         div().p(px(16.)).flex().items_center().justify_center().child(column)
     }
 
