@@ -15,6 +15,7 @@ mod panel;
 mod prepare;
 mod reveal;
 mod theme;
+mod update_bar;
 mod view;
 mod widgets;
 

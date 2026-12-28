@@ -6,6 +6,7 @@ use gpui::{Action, Keystroke};
 
 use super::panel::Panel;
 use super::reveal;
+use super::update_bar::{CHECKS_LABEL, LOOK_LABEL};
 use crate::browser::Movement;
 use crate::filter::Filter;
 
@@ -56,9 +57,6 @@ pub enum Command {
     ChangeTheme,
     LookForUpdate,
     ChangeUpdateChecks,
-    /// Goes on with the update that the window offers.
-    ContinueUpdate,
-    DismissUpdate,
     ToggleMenu,
     StartSearch,
     /// Closes the menu, ends the search, cancels the scan or closes the panel,
@@ -123,10 +121,7 @@ pub fn view_menu() -> Vec<MenuEntry> {
 
 /// These have no shortcut, because they are rarely needed.
 pub fn update_menu() -> Vec<MenuEntry> {
-    vec![
-        entry("Check for updates", "", Command::LookForUpdate),
-        entry("Check automatically", "", Command::ChangeUpdateChecks),
-    ]
+    vec![entry(LOOK_LABEL, "", Command::LookForUpdate), entry(CHECKS_LABEL, "", Command::ChangeUpdateChecks)]
 }
 
 fn entry(label: &'static str, shortcut: &'static str, command: Command) -> MenuEntry {

@@ -40,7 +40,6 @@ impl AtlasView {
         };
         let text = match command {
             Command::ChangeTheme => format!("{label} (now: {})", self.theme_choice.label()),
-            Command::ChangeUpdateChecks => format!("{label} (now: {})", self.updates.checks.label()),
             _ => label.to_string(),
         };
         let (hover, focus) = (theme.hover, theme.accent);

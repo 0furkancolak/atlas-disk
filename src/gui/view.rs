@@ -13,11 +13,10 @@ mod space;
 mod status;
 mod toolbar;
 mod trash;
-mod updates;
 
 use gpui::{
-    App, ClickEvent, Context, FocusHandle, KeyDownEvent, MouseDownEvent, MouseExitEvent, MouseMoveEvent,
-    ScrollStrategy, Task, UniformListScrollHandle, Window, div, prelude::*,
+    App, ClickEvent, Context, Entity, FocusHandle, KeyDownEvent, MouseDownEvent, MouseExitEvent,
+    MouseMoveEvent, ScrollStrategy, Task, UniformListScrollHandle, Window, div, prelude::*,
 };
 
 use super::Content;
@@ -28,13 +27,13 @@ use super::model::Model;
 use super::palette::ColorMode;
 use super::panel::Panel;
 use super::theme::{Theme, ThemeChoice};
+use super::update_bar::{ChangeUpdateChecks, Look, LookForUpdate, UpdateBar};
 use super::widgets::BODY_SIZE;
 use crate::disks::Disk;
 use crate::snapshot::Snapshot;
 use crate::source::{Session, Source};
 use crate::tree::{NodeId, NodeKind};
 use space::Space;
-use updates::{Asked, Updates};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Menu {
@@ -56,7 +55,7 @@ pub struct AtlasView {
     focus: FocusHandle,
     /// Replacing it drops the search for an earlier text.
     search_task: Option<Task<()>>,
-    updates: Updates,
+    updates: Entity<UpdateBar>,
 }
 
 impl AtlasView {
@@ -79,10 +78,14 @@ impl AtlasView {
         if let Some(earlier) = earlier {
             model.compare_with(earlier);
         }
+        let theme_choice = ThemeChoice::default();
+        let fonts = Fonts::choose(&cx.text_system().all_font_names());
+        let look = look(&Theme::new(theme_choice, window.appearance(), fonts));
+        let updates = cx.new(|cx| UpdateBar::new(look, focus.clone(), cx));
         let mut view = Self {
             model,
-            theme_choice: ThemeChoice::default(),
-            fonts: Fonts::choose(&cx.text_system().all_font_names()),
+            theme_choice,
+            fonts,
             shape: Shape::default(),
             color_mode: ColorMode::default(),
             chart: Chart::default(),
@@ -91,7 +94,7 @@ impl AtlasView {
             disks: Vec::new(),
             focus,
             search_task: None,
-            updates: Updates::new(),
+            updates,
         };
         // In a narrow window the list would hide the chart.
         if view.model.panel().is_none() && !view.space(window).is_narrow {
@@ -106,7 +109,6 @@ impl AtlasView {
             Content::NotChosen(_) => {}
         }
         view.watch_disks(cx);
-        view.watch_updates(cx);
         view
     }
 
@@ -182,10 +184,8 @@ impl AtlasView {
             Command::ToggleShape => self.shape = self.shape.next(),
             Command::NextColorMode => self.color_mode = self.color_mode.next(),
             Command::ChangeTheme => self.theme_choice = self.theme_choice.next(),
-            Command::LookForUpdate => self.look_for_update(Asked::ByUser, cx),
-            Command::ChangeUpdateChecks => self.change_update_checks(),
-            Command::ContinueUpdate => self.continue_update(cx),
-            Command::DismissUpdate => self.dismiss_update(),
+            Command::LookForUpdate => cx.dispatch_action(&LookForUpdate),
+            Command::ChangeUpdateChecks => cx.dispatch_action(&ChangeUpdateChecks),
             Command::SetFilter(filter) => {
                 if self.model.set_filter(filter) {
                     self.prepare_again(cx);
@@ -279,6 +279,18 @@ impl AtlasView {
     }
 }
 
+/// The colours for the bar about updates.
+fn look(theme: &Theme) -> Look {
+    Look {
+        background: theme.window,
+        border: theme.border,
+        text: theme.text,
+        accent: theme.accent,
+        accent_text: theme.accent_text,
+        hover: theme.hover,
+    }
+}
+
 /// Runs a command when a button is clicked.
 fn on_click(
     command: Command,
@@ -296,6 +308,7 @@ fn on_click(
 impl Render for AtlasView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = self.theme(window);
+        self.updates.update(cx, |bar, _| bar.set_look(look(&theme)));
         let space = self.space(window);
         let content = match self.model.browser() {
             None => self.waiting(window.viewport_size().height, &theme, cx),
@@ -320,7 +333,7 @@ impl Render for AtlasView {
             .text_size(BODY_SIZE)
             .child(self.toolbar(&space, &theme, window, cx))
             .child(content.flex_1().min_h_0().w_full())
-            .children(self.update_bar(&theme, cx))
+            .child(self.updates.clone())
             .children(self.model.browser().map(|browser| self.status_bar(browser, &theme, cx)))
             .children(self.menu(&theme, cx))
     }
