@@ -153,7 +153,7 @@ fn draw_path(frame: &mut Frame, area: Rect, browser: &Browser) {
 fn summary_text(browser: &Browser) -> String {
     let size = format::size(browser.node(browser.folder()).size);
     let count = browser.entries().len();
-    let entries = if count == 1 { "1 entry".to_string() } else { format!("{count} entries") };
+    let entries = format::entries(count);
     let incomplete = if browser.read_error().is_some() { ", not fully read" } else { "" };
     format!("{size} in {entries}{incomplete}")
 }

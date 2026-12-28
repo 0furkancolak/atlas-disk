@@ -23,6 +23,8 @@ macro_rules! with_main {
 
 pub const QUIT_KEYS: [&str; 2] = [with_main!("q"), with_main!("w")];
 
+pub const TRASH_LABEL: &str = if cfg!(windows) { "Move to the Recycle Bin" } else { "Move to the Trash" };
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Select(Movement),
@@ -44,6 +46,10 @@ pub enum Command {
     StopFindingDuplicates,
     DismissNotice,
     Reveal,
+    /// Ticks the selected entry in the list for cleaning up.
+    ToggleMark,
+    MarkAllSafe,
+    MoveToTrash,
     ChangeTheme,
     ToggleMenu,
     StartSearch,
@@ -65,6 +71,7 @@ impl Command {
                 | Self::ExportCsv
                 | Self::CompareWithScan
                 | Self::Reveal
+                | Self::MoveToTrash
                 | Self::StartSearch
                 | Self::Paste
         )
@@ -93,6 +100,7 @@ pub fn file_menu() -> Vec<MenuEntry> {
         entry("Compare with a saved scan", with_main!("d"), Command::CompareWithScan),
         entry("Export as CSV", with_main!("e"), Command::ExportCsv),
         entry(reveal::LABEL, with_main!("shift-r"), Command::Reveal),
+        entry(TRASH_LABEL, with_main!("backspace"), Command::MoveToTrash),
     ]
 }
 
@@ -124,7 +132,7 @@ pub fn shortcut_label(command: &Command) -> String {
         Some(key) => (true, key),
         None => (false, shortcut.trim_start_matches(with_main!(""))),
     };
-    let key = key.to_uppercase().replace("UP", "↑").replace("DOWN", "↓");
+    let key = key.to_uppercase().replace("UP", "↑").replace("DOWN", "↓").replace("BACKSPACE", "⌫");
     match (cfg!(target_os = "macos"), is_shifted) {
         (true, true) => format!("⇧⌘{key}"),
         (true, false) => format!("⌘{key}"),
@@ -180,6 +188,7 @@ fn browse_command(key: &Keystroke) -> Option<Command> {
         "backspace" | "left" | "h" => Some(Command::Leave),
         "k" => Some(Command::Select(Movement::Previous)),
         "j" => Some(Command::Select(Movement::Next)),
+        "space" => Some(Command::ToggleMark),
         "r" => Some(Command::Rescan),
         "/" => Some(Command::StartSearch),
         "escape" => Some(Command::Cancel),

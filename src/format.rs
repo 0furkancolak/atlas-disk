@@ -40,6 +40,11 @@ pub fn count(number: usize, noun: &str) -> String {
     format!("{number} {noun}{plural}")
 }
 
+/// "1 entry" or "2 entries".
+pub fn entries(number: usize) -> String {
+    if number == 1 { "1 entry".to_string() } else { format!("{number} entries") }
+}
+
 /// File names may hold escape sequences or line breaks that would disturb the terminal.
 pub fn clean_name(name: &OsStr) -> String {
     let replace_control = |c: char| if c.is_control() { char::REPLACEMENT_CHARACTER } else { c };

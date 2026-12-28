@@ -39,6 +39,7 @@ fn the_same_keys_as_in_the_terminal_move_around() {
     assert_eq!(browse("j"), Some(Command::Select(Movement::Next)));
     assert_eq!(browse("enter"), Some(Command::Open));
     assert_eq!(browse("backspace"), Some(Command::Leave));
+    assert_eq!(browse("space"), Some(Command::ToggleMark));
     assert_eq!(browse("x"), None);
 }
 
@@ -53,6 +54,7 @@ fn shortcuts_have_the_same_keys_in_menus_and_bindings() {
     assert_eq!(shifted("o"), Some(Command::OpenScan));
     assert_eq!(shortcut("s"), Some(Command::SaveScan));
     assert_eq!(shortcut("d"), Some(Command::CompareWithScan));
+    assert_eq!(shortcut("backspace"), Some(Command::MoveToTrash));
     assert_eq!(shortcut("e"), Some(Command::ExportCsv));
     assert_eq!(shortcut("t"), Some(Command::ChangeTheme));
     assert_eq!(shortcut("v"), Some(Command::Paste));

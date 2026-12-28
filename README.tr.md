@@ -26,7 +26,7 @@ Diskinizde neyin yer kapladığını pencerede ya da terminalde harita olarak g�
 
 Disk dolmak üzeredir ve klasörlere tek tek girip boyutlarına bakmak saatler alır. Yer çoğu zaman beklemediğiniz bir yerdedir: eski projelerin `node_modules` klasörleri, iki kez indirilmiş bir video, bir yıldır açılmamış bir sanal makine.
 
-Atlas Disk klasörü tarar ve her şeyi boyutuyla orantılı çizer, büyük olan hemen göze çarpar. Taradığı hiçbir şeyi değiştirmez, silmez ve ağa bağlanmaz. Neyin silineceğine siz karar verirsiniz.
+Atlas Disk klasörü tarar ve her şeyi boyutuyla orantılı çizer, büyük olan hemen göze çarpar. Sonra temizlikte yardımcı olur: neyin güvenle silinebileceğini, neye önce bakmak gerektiğini ve neyin kalması gerektiğini gösterir. Onayınız olmadan hiçbir şey silinmez, ağa da bağlanmaz.
 
 ## Özellikler
 
@@ -34,7 +34,8 @@ Atlas Disk klasörü tarar ve her şeyi boyutuyla orantılı çizer, büyük ola
 - **Gerçek boyut.** `du` gibi, diskte ayrılan yeri sayar. Sabit bağlantılı dosyalar bir kez sayılır.
 - **Aynı içerikli dosyalar.** Önce boyutu, sonra içeriğin özetini karşılaştırır.
 - **Uzun süredir dokunulmayan büyük dosyalar.** Bir yıldır değişmeyen en büyük dosyaların ayrı bir listesi vardır.
-- **Yeniden oluşturulabilen klasörler.** `node_modules`, `target`, önbellekler ve benzerleri bir arada listelenir.
+- **Temizleme.** Önbellekler, derleme klasörleri, eski kurulum dosyaları ve uygulamalar üç grupta listelenir: güvenle silinebilir, önce bakılmalı, silinmemeli. İşaretledikleriniz Çöp Sepeti'ne taşınır, isterseniz geri alabilirsiniz.
+- **Korunan veriler.** Sistem klasörleri, parolalar, e-postalar, fotoğraf arşivi ve proje geçmişi, seçilse bile pencereden silinemez.
 - **Eski taramayla karşılaştırma.** Taramayı saklayabilir, o günden beri neyin büyüdüğünü sonra görebilirsiniz.
 - **Süzgeç ve arama.** Sonuç boyuta, yaşa ve türe göre daraltılabilir, ada göre aranabilir.
 - **Terminal ve betikler.** Harita terminalde de çalışır, örneğin pencere açılamayan bir sunucuda. Çıktı metin, JSON veya CSV olabilir.
@@ -87,13 +88,14 @@ Uygulama açılınca hangi klasörün taranacağını sorar. Haritada bir klasö
 | `Cmd+F` | Ada göre arar |
 | `1` ile `8` arası | Listelerden birini açar |
 | `V`, `C` | Harita ile halka arasında geçer, renklerin anlamını değiştirir |
+| `Boşluk`, `Cmd+Backspace` | Temizleme listesinde işaretler, Çöp Sepeti'ne taşır |
 | `Cmd+S`, `Cmd+D` | Taramayı saklar, saklanan bir taramayla karşılaştırır |
 
 Linux ve Windows'ta `Cmd` yerine `Ctrl` kullanılır. Terminalde `/` arar, `q` çıkar.
 
 ## Sınırlar
 
-- Yeniden oluşturulabilen klasörlerin listesi yalnızca adlara dayanan bir ipucudur. Silmeden önce içine bakmak gerekir.
+- Temizleme grupları ada ve yere bakan bir ipucudur. Yer, Çöp Sepeti boşaltılınca açılır. Terminalde liste görünür ama silme yapılamaz.
 - Saklanan tarama bütün dosya adlarını içerir ve şifreli değildir.
 - Ortak blok paylaşan kopyalar (APFS, Btrfs) tam boyutla sayılır, birini silmek yer açmayabilir. Aynı içerik araması 1 MiB'tan küçük dosyalara bakmaz.
 - Bütün ağaç bellekte tutulur.

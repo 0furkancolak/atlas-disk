@@ -3,6 +3,7 @@
 use std::io::{self, Write};
 
 use super::{Topic, shown_path};
+use crate::cleanup::{self, Safety, Suggestion};
 use crate::compare::{self, Change};
 use crate::date;
 use crate::duplicates::{self, Control, Duplicates};
@@ -19,7 +20,9 @@ pub fn write(report: &ScanReport, topic: Topic, count: usize, output: &mut impl 
         Topic::Files => write_nodes(tree, &insight::largest_files(tree, count), output)?,
         Topic::OldFiles => write_nodes(tree, &insight::largest_old_files(tree, count, date::now()), output)?,
         Topic::Types => write_types(tree, output)?,
-        Topic::Cleanup => write_cleanup(tree, count, output)?,
+        Topic::Cleanup => {
+            write_cleanup(tree, &cleanup::find(tree, cleanup::home().as_deref()), count, output)?
+        }
         Topic::Duplicates => {
             write_duplicates(tree, &duplicates::find(tree, &Control::default()), count, output)?;
         }
@@ -46,17 +49,17 @@ fn write_types(tree: &Tree, output: &mut impl Write) -> io::Result<()> {
     Ok(())
 }
 
-fn write_cleanup(tree: &Tree, count: usize, output: &mut impl Write) -> io::Result<()> {
-    let suggestions = insight::cleanup_suggestions(tree);
-    let sizes = suggestions.iter().map(|suggestion| tree.node(suggestion.folder).size);
-    let total = sizes.fold(0_u64, u64::saturating_add);
-    let folders = format::count(suggestions.len(), "folder");
-    writeln!(output, "{} in {folders} could probably be created again.", format::size(total))?;
-    writeln!(output, "Nothing was deleted. Check each folder before you delete it yourself.\n")?;
-    for suggestion in suggestions.iter().take(count) {
-        let size = format::size(tree.node(suggestion.folder).size);
-        writeln!(output, "{size:>11}  {}", shown_path(&tree.path(suggestion.folder)))?;
-        writeln!(output, "{:>11}  {}", "", suggestion.reason)?;
+/// The largest entries of each group, `count` of them.
+fn write_cleanup(tree: &Tree, found: &[Suggestion], count: usize, output: &mut impl Write) -> io::Result<()> {
+    writeln!(output, "Nothing was deleted. This list is a hint, by name and place.")?;
+    for safety in [Safety::Safe, Safety::LookFirst, Safety::Keep] {
+        let (entries, bytes) = cleanup::total(tree, found, safety);
+        writeln!(output, "\n{}: {} in {}", safety.title(), format::size(bytes), format::entries(entries))?;
+        for suggestion in found.iter().filter(|suggestion| suggestion.safety == safety).take(count) {
+            let size = format::size(tree.node(suggestion.entry).size);
+            writeln!(output, "{size:>11}  {}", shown_path(&tree.path(suggestion.entry)))?;
+            writeln!(output, "{:>11}  {}", "", suggestion.reason)?;
+        }
     }
     Ok(())
 }

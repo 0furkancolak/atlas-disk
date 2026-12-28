@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Cleaning up in the window: what is safe to delete, what needs a look first and what must stay
+- Moving ticked or selected entries to the Trash, after a confirmation
+- `--show cleanup` prints the same three groups
+
 ## 0.2.0
 
 - The licence is Apache-2.0 instead of MIT

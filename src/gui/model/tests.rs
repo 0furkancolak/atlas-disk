@@ -308,3 +308,69 @@ fn nothing_is_scanned_until_a_folder_is_chosen() {
     complete(&mut model, started);
     assert_eq!(row_names(&model), ["large", "note.txt"]);
 }
+
+/// Holds a project with a folder that cargo creates again, and a node_modules of unknown origin.
+/// They are in the temporary folder, which counts as a part of the system on its own.
+fn cleanup_model() -> (TempDir, Model) {
+    let root = TempDir::new().unwrap();
+    for folder in ["tool/target", "other/node_modules"] {
+        fs::create_dir_all(root.path().join(folder)).unwrap();
+        fs::write(root.path().join(folder).join("x"), vec![7; 2_000_000]).unwrap();
+    }
+    fs::write(root.path().join("tool/Cargo.toml"), "x").unwrap();
+    let mut model = scanned(root.path());
+    let shown = model.shown.as_mut().unwrap();
+    let found = cleanup::find(&shown.full.tree, Some(&root.path().canonicalize().unwrap()));
+    let mut insights = Insights::new(&shown.full.tree, date::now());
+    insights.cleanup = found.into_iter().map(CleanupRow::Entry).collect();
+    shown.insights = Arc::new(insights);
+    model.open_panel(Panel::Cleanup);
+    (root, model)
+}
+
+#[test]
+fn only_safe_entries_are_ticked_together() {
+    let (_root, mut model) = cleanup_model();
+    assert_eq!(row_names(&model), ["target", "node_modules"]);
+    model.mark_all_safe();
+    let marked = |model: &Model| [0, 1].map(|row| model.is_marked(model.node_at(row).unwrap()));
+    assert_eq!(marked(&model), [true, false]);
+    model.toggle_mark(1);
+    assert_eq!(model.marked_total().0, 2);
+    model.mark_all_safe();
+    assert_eq!(marked(&model), [false, true]);
+}
+
+#[test]
+fn nothing_goes_while_the_list_may_be_incomplete_or_old() {
+    let (_root, mut model) = cleanup_model();
+    let refusal = |model: &Model| model.entries_for_trash().unwrap_err();
+
+    model.filter.min_size = 1;
+    assert!(refusal(&model).contains("filter"));
+    model.filter = Filter::default();
+    model.saved_at = Some(0);
+    assert!(refusal(&model).contains("saved scan"));
+    model.saved_at = None;
+    model.trash_job = TrashJob::Busy;
+    assert!(refusal(&model).contains("already"));
+    model.trash_job = TrashJob::Idle;
+    let _started = model.rescan();
+    assert!(refusal(&model).contains("Wait"));
+}
+
+#[test]
+fn a_move_is_followed_by_a_new_scan_and_keeps_its_message() {
+    let (_root, mut model) = cleanup_model();
+    model.mark_all_safe();
+    let outcome = trash::Outcome { moved: 1, bytes: 1024, problems: vec!["x: in use".to_string()] };
+    let started = model.finish_trash(&outcome);
+    assert!(started.is_some());
+    complete(&mut model, started);
+    assert_eq!(model.marked_total(), (0, 0));
+    let notice = model.notice.take().unwrap();
+    assert_eq!(notice.kind, NoticeKind::Problem);
+    assert!(notice.text.contains("Moved 1 entry") && notice.text.contains("x: in use"), "{}", notice.text);
+
+    assert!(model.finish_trash(&trash::Outcome::default()).is_none(), "nothing changed on the disk");
+}

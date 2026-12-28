@@ -11,12 +11,14 @@ use gpui::{
 use super::space::{PANEL_WIDTH, Space};
 use super::{AtlasView, on_click};
 use crate::browser::Browser;
+use crate::cleanup::Safety;
 use crate::compare::Change;
 use crate::date;
 use crate::format;
 use crate::gui::duplicate_search::{DuplicateSearch, Row};
 use crate::gui::icons::{Icon, spinner};
-use crate::gui::keys::{Command, shortcut_label};
+use crate::gui::insights::CleanupRow;
+use crate::gui::keys::{Command, TRASH_LABEL, shortcut_label};
 use crate::gui::palette::type_color;
 use crate::gui::panel::Panel;
 use crate::gui::theme::Theme;
@@ -122,17 +124,74 @@ impl AtlasView {
                 let groups = format::count(found.groups, "group");
                 format!("{} in extra copies, {groups}.", format::size(found.extra_bytes))
             }
-            (Panel::Cleanup, ..) => format!("{} in all. {}", self.cleanup_total(), panel.explanation()),
             _ => panel.explanation().to_string(),
         }
     }
 
-    fn cleanup_total(&self) -> String {
-        let (Some(insights), Some(browser)) = (self.model.insights(), self.model.browser()) else {
-            return String::new();
+    /// Nothing for entries that must stay.
+    fn tick_box(&self, position: usize, theme: &Theme, cx: &Context<Self>) -> Option<AnyElement> {
+        let suggestion = self.model.suggestion_at(position)?;
+        if suggestion.safety == Safety::Keep {
+            return None;
+        }
+        let is_ticked = self.model.is_marked(suggestion.entry);
+        let (icon, color) =
+            if is_ticked { (Icon::Ticked, theme.accent) } else { (Icon::Unticked, theme.muted) };
+        let tick_box = div()
+            .id(("tick", position))
+            .role(Role::CheckBox)
+            .aria_label("Choose for the trash")
+            .aria_toggled(is_ticked.into())
+            .flex_none()
+            .child(icon.draw(ICON_SIZE, color))
+            .on_click(cx.listener(move |view, _, window, cx| {
+                view.focus.focus(window, cx);
+                view.model.toggle_mark(position);
+                // The row would select its entry as well.
+                cx.stop_propagation();
+                cx.notify();
+            }));
+        Some(tick_box.into_any_element())
+    }
+
+    fn cleanup_actions(&self, theme: &Theme, cx: &Context<Self>) -> Div {
+        let (entries, bytes) = self.model.marked_total();
+        let text = match entries {
+            0 => "Nothing ticked".to_string(),
+            _ => format!("{} ticked, {}", format::entries(entries), format::size(bytes)),
         };
-        let sizes = insights.cleanup.iter().map(|suggestion| browser.node(suggestion.folder).size);
-        format::size(sizes.fold(0, u64::saturating_add))
+        let all = Button {
+            id: "mark-all-safe",
+            kind: ButtonKind::Quiet,
+            icon: Icon::Ticked,
+            label: Some("Tick all safe"),
+            tip: Tip::new("Tick everything in the first group, or take the ticks away"),
+            availability: Availability::Enabled,
+        };
+        let trash = Button {
+            id: "trash-ticked",
+            kind: ButtonKind::Primary,
+            icon: Icon::Trash,
+            label: Some(TRASH_LABEL),
+            tip: Tip::new("Asks before anything is moved")
+                .with_shortcut(shortcut_label(&Command::MoveToTrash)),
+            availability: Availability::when(entries > 0),
+        };
+        let buttons = div()
+            .flex()
+            .justify_between()
+            .child(all.draw(theme, on_click(Command::MarkAllSafe, cx)))
+            .child(trash.draw(theme, on_click(Command::MoveToTrash, cx)));
+        div()
+            .flex_none()
+            .p(px(8.))
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .border_t_1()
+            .border_color(theme.border)
+            .child(div().px(px(4.)).text_size(SMALL_SIZE).text_color(theme.muted).child(text))
+            .child(buttons)
     }
 
     fn rows(&self, cx: &Context<Self>) -> AnyElement {
@@ -156,6 +215,9 @@ impl AtlasView {
             tip: Tip::new("Forget the earlier scan"),
             availability: Availability::Enabled,
         };
+        if panel == Panel::Cleanup {
+            return list.child(self.cleanup_actions(theme, cx)).into_any_element();
+        }
         if panel == Panel::Changes {
             let button = stop.draw(theme, on_click(Command::StopComparing, cx));
             return list.child(div().p(px(8.)).flex().flex_col().child(button)).into_any_element();
@@ -168,7 +230,7 @@ impl AtlasView {
             Panel::Duplicates => self.duplicates_state(theme, cx),
             Panel::Changes => self.changes_state(theme, cx),
             Panel::Cleanup => {
-                let text = "No folder here is known to be created again by a program.";
+                let text = "Nothing here is known to be left over or created again by a program.";
                 state(Icon::Cleanup, "Nothing found", text, Vec::new(), theme)
             }
             Panel::OldFiles => {
@@ -250,13 +312,14 @@ impl AtlasView {
             (Some(text), _) => (text, None),
             (None, Some(node)) => {
                 let path = format::clean_name(browser.report().tree.path(node).as_os_str());
-                let tip = self.reason_at(position).map_or(path.clone(), |reason| format!("{path}: {reason}"));
-                (self.node_row(browser, node), Some(tip))
+                let reason = self.model.suggestion_at(position).map(|suggestion| suggestion.reason);
+                let tip = reason.map_or(path.clone(), |reason| format!("{path}: {reason}"));
+                (self.node_row(browser, node, reason), Some(tip))
             }
             (None, None) => return None,
         };
         let is_selected = position == self.model.selected_row() && node.is_some();
-        let row = draw_row(position, text, theme)
+        let row = draw_row(position, text, self.tick_box(position, theme, cx), theme)
             .aria_selected(is_selected)
             .when(is_selected, |row| row.bg(theme.hover))
             .when_some(tip, |row, tip| row.tooltip(Tip::new(tip).show(theme)));
@@ -288,6 +351,20 @@ impl AtlasView {
                     share: None,
                 }),
             },
+            Panel::Cleanup => match *self.model.insights()?.cleanup.get(position)? {
+                CleanupRow::Entry(_) => None,
+                CleanupRow::Heading { safety, entries, bytes } => Some(RowText {
+                    mark: match safety {
+                        Safety::Safe => Mark::Icon(Icon::Done),
+                        Safety::LookFirst => Mark::Icon(Icon::Search),
+                        Safety::Keep => Mark::Problem(Icon::Alert),
+                    },
+                    title: safety.title().to_string(),
+                    note: Some(format::entries(entries)),
+                    value: format::size(bytes),
+                    share: None,
+                }),
+            },
             _ => None,
         }
     }
@@ -314,14 +391,7 @@ impl AtlasView {
         Some(Command::SetFilter(filter))
     }
 
-    /// Why a folder can be created again, in the list of those.
-    fn reason_at(&self, position: usize) -> Option<&'static str> {
-        let is_shown = self.model.panel() == Some(Panel::Cleanup) && self.model.matches().is_none();
-        let suggestion = self.model.insights().filter(|_| is_shown)?.cleanup.get(position)?;
-        Some(suggestion.reason)
-    }
-
-    fn node_row(&self, browser: &Browser, id: NodeId) -> RowText {
+    fn node_row(&self, browser: &Browser, id: NodeId, reason: Option<&str>) -> RowText {
         let node = browser.node(id);
         let row = |note, share| RowText {
             mark: Mark::Icon(icon_of(node)),
@@ -340,6 +410,7 @@ impl AtlasView {
                 let part = share_of(node.size, browser.node(browser.folder()).size);
                 row(note, (!is_extra).then_some(Share { part, color }))
             }
+            Some(Panel::Cleanup) => row(reason.map(str::to_string), None),
             Some(Panel::OldFiles) => row(Some(date::day(node.modified)), None),
             _ => row(Some(folder_text(browser, node)), None),
         }
@@ -417,7 +488,7 @@ pub(super) fn icon_of(node: &Node) -> Icon {
     }
 }
 
-fn draw_row(position: usize, text: RowText, theme: &Theme) -> Stateful<Div> {
+fn draw_row(position: usize, text: RowText, tick_box: Option<AnyElement>, theme: &Theme) -> Stateful<Div> {
     let hover = theme.hover;
     let mark = match text.mark {
         Mark::Icon(icon) => icon.draw(ICON_SIZE, theme.muted).into_any_element(),
@@ -443,6 +514,7 @@ fn draw_row(position: usize, text: RowText, theme: &Theme) -> Stateful<Div> {
         .gap(px(8.))
         .cursor_pointer()
         .hover(move |style| style.bg(hover))
+        .children(tick_box)
         .child(mark)
         .child(title)
         .map(|row| match text.note {

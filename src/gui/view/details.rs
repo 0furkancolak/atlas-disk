@@ -9,7 +9,7 @@ use crate::browser::Browser;
 use crate::date;
 use crate::format;
 use crate::gui::icons::Icon;
-use crate::gui::keys::{Command, shortcut_label};
+use crate::gui::keys::{Command, TRASH_LABEL, shortcut_label};
 use crate::gui::reveal;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{Availability, Button, ButtonKind, ICON_SIZE, SMALL_SIZE, Tip};
@@ -104,10 +104,19 @@ fn buttons(can_open: Availability, space: &Space, theme: &Theme, cx: &Context<At
         tip: Tip::new(reveal::LABEL).with_shortcut(shortcut_label(&Command::Reveal)),
         availability: Availability::Enabled,
     };
+    let trash = Button {
+        id: "trash",
+        kind: ButtonKind::Quiet,
+        icon: Icon::Trash,
+        label: None,
+        tip: Tip::new(TRASH_LABEL).with_shortcut(shortcut_label(&Command::MoveToTrash)),
+        availability: Availability::Enabled,
+    };
     div()
         .flex_none()
         .flex()
         .gap(px(4.))
         .child(open.draw(theme, on_click(Command::Open, cx)))
         .child(reveal.draw(theme, on_click(Command::Reveal, cx)))
+        .child(trash.draw(theme, on_click(Command::MoveToTrash, cx)))
 }

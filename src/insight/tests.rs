@@ -34,30 +34,3 @@ fn largest_files_come_from_every_folder() {
     assert_eq!(names(&tree, largest_files(&tree, 2)), ["/sub/b.mp4", "/sub/c.txt"]);
     assert_eq!(names(&tree, largest_old_files(&tree, 9, NOW)), ["/sub/c.txt", "/a.mp4"]);
 }
-
-fn suggested(paths: &[(&str, NodeKind)]) -> Vec<String> {
-    let mut tree = Tree::new("/".into(), 0);
-    for (path, kind) in paths {
-        let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
-        let parent = tree.nodes().find(|(id, _)| tree.path(*id).ends_with(folder)).map(|(id, _)| id);
-        tree.add(if folder.is_empty() { ROOT } else { parent.unwrap() }, name.into(), *kind, 1);
-    }
-    tree.add_up_sizes();
-    names(&tree, cleanup_suggestions(&tree).into_iter().map(|suggestion| suggestion.folder))
-}
-
-#[test]
-fn folders_inside_a_suggestion_are_not_listed_again() {
-    let (folder, file) = (NodeKind::Folder, NodeKind::File);
-    let paths = [("node_modules", folder), ("node_modules/x", folder), ("node_modules/x/.cache", folder)];
-    assert_eq!(suggested(&paths), ["/node_modules"]);
-    assert!(suggested(&[("node_modules", file)]).is_empty());
-}
-
-#[test]
-fn common_names_need_a_proof_beside_them() {
-    let (folder, file) = (NodeKind::Folder, NodeKind::File);
-    assert!(suggested(&[("target", folder)]).is_empty());
-    assert_eq!(suggested(&[("target", folder), ("Cargo.toml", file)]), ["/target"]);
-    assert!(suggested(&[("build", folder), ("Cargo.toml", file)]).is_empty());
-}

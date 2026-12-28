@@ -1,7 +1,8 @@
 //! Everything the window knows about a scan beyond its tree. Takes too long for the window thread.
 
+use crate::cleanup::{self, Safety, Suggestion};
 use crate::filetype::FileType;
-use crate::insight::{self, Suggestion, TypeTotal};
+use crate::insight::{self, TypeTotal};
 use crate::tree::{NodeId, NodeKind, Tree};
 
 /// Enough to scroll through, few enough to sort quickly.
@@ -12,8 +13,28 @@ pub struct Insights {
     pub types: Vec<TypeTotal>,
     pub files: Vec<NodeId>,
     pub old_files: Vec<NodeId>,
-    pub cleanup: Vec<Suggestion>,
+    pub cleanup: Vec<CleanupRow>,
     traits: Vec<Traits>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CleanupRow {
+    /// Stands above the entries of a group.
+    Heading {
+        safety: Safety,
+        entries: usize,
+        bytes: u64,
+    },
+    Entry(Suggestion),
+}
+
+impl CleanupRow {
+    pub fn suggestion(self) -> Option<Suggestion> {
+        match self {
+            Self::Heading { .. } => None,
+            Self::Entry(suggestion) => Some(suggestion),
+        }
+    }
 }
 
 /// What the colour of an entry depends on. For folders it describes the contents.
@@ -31,7 +52,7 @@ impl Insights {
             types: insight::type_totals(tree),
             files: insight::largest_files(tree, LISTED_FILES),
             old_files: insight::largest_old_files(tree, LISTED_FILES, now),
-            cleanup: insight::cleanup_suggestions(tree),
+            cleanup: cleanup_rows(tree, &cleanup::find(tree, cleanup::home().as_deref())),
             traits: traits(tree),
         }
     }
@@ -39,6 +60,18 @@ impl Insights {
     pub fn traits(&self, node: NodeId) -> Option<Traits> {
         self.traits.get(node.index()).copied()
     }
+}
+
+/// Groups without entries are left out. `found` is in the order of the groups.
+fn cleanup_rows(tree: &Tree, found: &[Suggestion]) -> Vec<CleanupRow> {
+    let groups = found.chunk_by(|first, second| first.safety == second.safety);
+    let rows = groups.flat_map(|group| {
+        let safety = group[0].safety;
+        let (entries, bytes) = cleanup::total(tree, group, safety);
+        let heading = CleanupRow::Heading { safety, entries, bytes };
+        std::iter::once(heading).chain(group.iter().copied().map(CleanupRow::Entry))
+    });
+    rows.collect()
 }
 
 /// Passes what is known about each entry on to its folder.

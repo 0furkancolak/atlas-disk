@@ -26,7 +26,7 @@ Zeigt als Karte im Fenster oder im Terminal, was auf Ihrem Datenträger Platz be
 
 Der Speicher ist fast voll, und jeden Ordner einzeln zu öffnen, um seine Größe zu sehen, dauert Stunden. Der Platz steckt meist dort, wo man ihn nicht vermutet: in `node_modules` alter Projekte, in einem doppelt heruntergeladenen Video, in einer virtuellen Maschine, die seit einem Jahr niemand geöffnet hat.
 
-Atlas Disk durchsucht einen Ordner und zeichnet alles im Verhältnis zu seiner Größe, sodass große Teile sofort auffallen. Es verändert und löscht nichts und nutzt das Netzwerk nicht. Was gelöscht wird, entscheiden Sie.
+Atlas Disk durchsucht einen Ordner und zeichnet alles im Verhältnis zu seiner Größe, sodass große Teile sofort auffallen. Danach hilft es beim Aufräumen: Es zeigt, was gefahrlos gelöscht werden kann, was Sie vorher ansehen sollten und was bleiben muss. Ohne Ihre Bestätigung wird nichts gelöscht, und das Netzwerk wird nicht genutzt.
 
 ## Funktionen
 
@@ -34,7 +34,8 @@ Atlas Disk durchsucht einen Ordner und zeichnet alles im Verhältnis zu seiner G
 - **Tatsächliche Größe.** Gezählt wird wie bei `du` der belegte Platz. Hardlinks zählen nur einmal.
 - **Dateien mit gleichem Inhalt.** Verglichen wird zuerst die Größe, dann ein Hash des Inhalts.
 - **Große Dateien, die niemand mehr anfasst.** Die größten seit einem Jahr unveränderten Dateien haben eine eigene Liste.
-- **Wiederherstellbare Ordner.** `node_modules`, `target`, Caches und Ähnliches stehen zusammen in einer Liste.
+- **Aufräumen.** Caches, Build-Ordner, alte Installationsdateien und Programme stehen in drei Gruppen: gefahrlos löschbar, erst ansehen, nicht löschen. Was Sie ankreuzen, kommt in den Papierkorb und lässt sich zurücklegen.
+- **Geschützte Daten.** Systemordner, Passwörter, E-Mails, Fotomediathek und Projektverläufe lassen sich im Fenster nicht löschen, auch wenn sie ausgewählt sind.
 - **Vergleich mit einem früheren Stand.** Sie können einen Scan speichern und später sehen, was seitdem gewachsen ist.
 - **Filter und Suche.** Das Ergebnis lässt sich nach Größe, Alter und Typ eingrenzen und nach Namen durchsuchen.
 - **Terminal und Skripte.** Die Karte gibt es auch im Terminal, etwa auf einem Server ohne Fenster. Ausgegeben wird Text, JSON oder CSV.
@@ -87,13 +88,14 @@ Nach dem Öffnen fragt die App, welchen Ordner sie durchsuchen soll. Ein Klick a
 | `Cmd+F` | Nach Namen suchen |
 | `1` bis `8` | Eine der Listen öffnen |
 | `V`, `C` | Zwischen Karte und Ringen wechseln, Bedeutung der Farben ändern |
+| `Leertaste`, `Cmd+Backspace` | In der Aufräumliste ankreuzen, in den Papierkorb legen |
 | `Cmd+S`, `Cmd+D` | Scan speichern, mit einem gespeicherten vergleichen |
 
 Unter Linux und Windows gilt `Ctrl` statt `Cmd`. Im Terminal sucht `/`, und `q` beendet das Programm.
 
 ## Grenzen
 
-- Die Liste der wiederherstellbaren Ordner ist nur ein Hinweis anhand der Namen. Sehen Sie vor dem Löschen hinein.
+- Die Gruppen beim Aufräumen sind ein Hinweis anhand von Name und Ort. Der Platz wird erst frei, wenn Sie den Papierkorb leeren. Im Terminal wird die Liste nur angezeigt.
 - Ein gespeicherter Scan enthält alle Dateinamen und ist nicht verschlüsselt.
 - Kopien mit gemeinsamen Blöcken (APFS, Btrfs) zählen in voller Größe. Eine davon zu löschen, schafft möglicherweise keinen Platz. Die Suche nach gleichen Dateien überspringt Dateien unter 1 MiB.
 - Der gesamte Verzeichnisbaum liegt im Arbeitsspeicher.

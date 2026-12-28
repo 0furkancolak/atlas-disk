@@ -1,4 +1,5 @@
 mod browser;
+mod cleanup;
 mod cli;
 mod compare;
 mod csv;
@@ -20,6 +21,8 @@ mod snapshot;
 mod source;
 #[cfg(feature = "gui")]
 mod sunburst;
+#[cfg(feature = "gui")]
+mod trash;
 mod tree;
 mod treemap;
 mod ui;

@@ -14,7 +14,7 @@ const LONG_OPTIONS_WITHOUT_VALUE: [&str; 8] =
     ["--help", "--version", "--plain", "--json", "--csv", "--gui", "--choose-folder", "--all-filesystems"];
 
 pub const HELP: &str = "\
-atlas-disk: shows what takes up disk space. It only reads, it never deletes.
+atlas-disk: shows what takes up disk space. In the terminal it only reads.
 
 Usage: atlas-disk [OPTIONS] [PATH]
 

@@ -26,7 +26,7 @@ English | [Türkçe](README.tr.md) | [Deutsch](README.de.md)
 
 Your disk is almost full, and opening folders one by one to see their size takes hours. The space usually hides where you do not expect it: `node_modules` of old projects, a video that was downloaded twice, a virtual machine nobody opened for a year.
 
-Atlas Disk scans a folder and draws everything in proportion to its size, so the large parts stand out. It never changes or deletes what it scans, and it does not use the network. What goes is your decision.
+Atlas Disk scans a folder and draws everything in proportion to its size, so the large parts stand out. Then it helps you to clean up: it tells what is safe to delete, what needs a look first and what must stay. Nothing goes without your confirmation, and it does not use the network.
 
 ## Features
 
@@ -34,7 +34,8 @@ Atlas Disk scans a folder and draws everything in proportion to its size, so the
 - **Real sizes.** It counts the space allocated on disk, like `du`. Hard links count once.
 - **Files with the same contents.** It compares the size first and then a hash of the contents.
 - **Large files nobody touched.** The largest files that did not change for a year get a list of their own.
-- **Folders that can be created again.** `node_modules`, `target`, caches and similar folders are listed together.
+- **Clean up.** Caches, build folders, old installers and applications are listed in three groups: safe to delete, look first, do not delete. What you tick moves to the Trash, so you can put it back.
+- **Protected data.** System folders, passwords, mail, photo libraries and the history of projects cannot be deleted from the window, whatever you select.
 - **Comparison with an earlier scan.** You can save a scan and see later what grew since then.
 - **Filter and search.** Narrow the result down by size, age and type, or search by name.
 - **Terminal and scripts.** The map also works in a terminal, for example on a server where no window can open. The output can be text, JSON or CSV.
@@ -87,13 +88,14 @@ When you open the app, it asks which folder to scan. A click on a folder in the 
 | `Cmd+F` | Search by name |
 | `1` to `8` | Open one of the lists |
 | `V`, `C` | Switch between map and rings, change what the colours mean |
+| `Space`, `Cmd+Backspace` | Tick an entry in the list for cleaning up, move it to the Trash |
 | `Cmd+S`, `Cmd+D` | Save the scan, compare with a saved one |
 
 On Linux and Windows it is `Ctrl` instead of `Cmd`. In the terminal, `/` searches and `q` quits.
 
 ## Limits
 
-- The list of folders that can be created again is only a hint, based on names. Look inside before you delete.
+- The groups for cleaning up are a hint, based on names and places. The space is free only after you empty the Trash. In the terminal the list is shown, but nothing can be deleted.
 - A saved scan holds all file names and is not encrypted.
 - Copies that share blocks (APFS, Btrfs) count in full, so deleting one of them may free no space. The search for equal files skips files below 1 MiB.
 - The whole tree is kept in memory.

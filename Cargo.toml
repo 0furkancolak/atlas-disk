@@ -23,17 +23,28 @@ gpui_platform = { version = "0.3.0", default-features = false, features = [
 [target.'cfg(unix)'.dependencies]
 signal-hook = { version = "0.3", default-features = false, features = ["iterator"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# Moves files to the Trash. The window needs this crate anyway.
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "NSError",
+    "NSFileManager",
+    "NSString",
+    "NSURL",
+], optional = true }
+
 [target.'cfg(windows)'.dependencies]
 winapi-util = "0.1.11"
 windows-sys = { version = "0.61.2", features = [
     "Win32_Foundation",
     "Win32_Storage_FileSystem",
     "Win32_System_Console",
+    "Win32_UI_Shell",
 ] }
 
 [features]
 # The window, opened with --gui. Off by default because it adds hundreds of dependencies.
-gui = ["dep:gpui", "dep:gpui_platform"]
+gui = ["dep:gpui", "dep:gpui_platform", "dep:objc2-foundation"]
 
 [dev-dependencies]
 serde_json = "1"

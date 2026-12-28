@@ -81,7 +81,7 @@ Sığmayan adlar `…` ile kısaltılır, sığmayan boyutlar kutuya yazılmaz. 
 
 | Seçenek | İşlev |
 | --- | --- |
-| `--show KONU` | Klasörler yerine başka bir liste yazar: `folders`, `files` (en büyük dosyalar), `old` (bir yıldır değişmeyen en büyük dosyalar), `types` (türlere göre dağılım), `cleanup` (yeniden oluşturulabilen klasörler), `duplicates` (aynı içerikli dosyalar) |
+| `--show KONU` | Klasörler yerine başka bir liste yazar: `folders`, `files` (en büyük dosyalar), `old` (bir yıldır değişmeyen en büyük dosyalar), `types` (türlere göre dağılım), `cleanup` (güvenle silinebilenler, önce bakılması gerekenler ve kalması gerekenler), `duplicates` (aynı içerikli dosyalar) |
 | `--csv` | Her dosya ve klasörü tablo olarak yazar: yol, çeşit, tür, bayt, son değişiklik |
 | `--min-size BOYUT` | Yalnızca en az bu boyuttaki dosyalar (`500K`, `10M`, `2G`) |
 | `--older-than GÜN`, `--newer-than GÜN` | Yalnızca bu kadar gündür değişmeyen veya bu süre içinde değişen dosyalar. İkisinden yalnızca biri kullanılabilir |
@@ -111,7 +111,8 @@ atlas-disk --choose-folder    # klasörü pencerede seçtirir
 
 - **Harita ve halka:** Pencere haritayla açılır. Her kutu bir dosya veya klasördür, alanı diskte kapladığı yerle orantılıdır. Klasörlerin içindekiler kendi çerçevelerinin içinde çizilir. Halka görünümünde her halka bir düzey daha derindir, ortada açık klasörün boyutu durur. Klasöre tıklayınca içine yakınlaşılır. Halkanın ortasına tıklayınca üst klasöre dönülür. Dosyaya tıklayınca bulunduğu klasör açılır ve dosya seçilir.
 - **Renkler:** Dosya türünü, son değişikliğin yaşını veya derinliği gösterir. Anlamları çizimin altında yazar. Haritada yalnızca dosyalar ve içi çizilemeyecek kadar küçük klasörler renklidir. Klasörler en çok yer kaplayan türün ve en yeni değişikliğin rengini alır.
-- **Listeler** (listenin üstündeki düğmeler veya `1`-`8`): klasörün içindekiler, en büyük dosyalar, büyük ve eski dosyalar, türlere göre dağılım, yeniden oluşturulabilenler, aynı içerikliler, karşılaştırma ve süzgeç. Bir satıra tıklayınca öğe çizimde gösterilir. Bir türe tıklayınca yalnızca o türün dosyaları kalır. Araç çubuğunun başındaki düğme listeyi gizler ve gösterir.
+- **Listeler** (listenin üstündeki düğmeler veya `1`-`8`): klasörün içindekiler, en büyük dosyalar, büyük ve eski dosyalar, türlere göre dağılım, temizleme, aynı içerikliler, karşılaştırma ve süzgeç. Bir satıra tıklayınca öğe çizimde gösterilir. Bir türe tıklayınca yalnızca o türün dosyaları kalır. Araç çubuğunun başındaki düğme listeyi gizler ve gösterir.
+- **Temizleme:** Listede üç grup vardır. *Safe to delete* grubunda programların yeniden oluşturduğu önbellekler ve derleme klasörleri durur. *Look first* grubunda uygulamalar, İndirilenler'deki kurulum dosyaları, sanal makineler gibi yalnızca sizin karar verebileceğiniz öğeler bulunur. *Do not delete here* grubu, kalması gereken büyük öğeleri nedeniyle birlikte gösterir. Öğeler tıklayarak veya boşluk tuşuyla işaretlenir, ilk grubun tamamı tek düğmeyle işaretlenebilir. Taşımadan önce bir pencere öğeleri ve boyutlarını gösterip onay ister. Ardından klasör yeniden taranır. Çizimin altındaki çöp düğmesi aynı işi seçili herhangi bir öğe için yapar.
 - **Menü:** Sağ üstteki üç noktalı düğmede taramayı kaydetme, kaydedilmiş taramayı açma, karşılaştırma, CSV olarak yazma ve renk seçimi bulunur. macOS'ta aynı komutlar menü çubuğundaki File ve View menülerinde de vardır.
 - **Arama:** Bütün taramada ada göre yapılır. Büyük küçük harf ve aksan fark etmez ("sarki" yazınca "Şarkı" bulunur).
 - Yeniden taramada bulunduğunuz klasör korunur. Tarama iptal edilirse önceki sonuç ekranda kalır.
@@ -133,6 +134,8 @@ atlas-disk --choose-folder    # klasörü pencerede seçtirir
 | `Cmd+D` | Karşılaştırılacak kaydı seçtirir |
 | `Cmd+E` | Gösterileni CSV olarak yazar |
 | `Cmd+Shift+R` | Seçili girdiyi Finder'da, Windows'ta Explorer'da gösterir. Linux'ta klasörünü açar |
+| `Boşluk` | Temizleme listesinde seçili öğeyi işaretler |
+| `Cmd+Backspace` | Onay ister, sonra işaretlenenleri veya seçili öğeyi Çöp Sepeti'ne taşır |
 | `Cmd+T` | Renkleri değiştirir: sistem, açık, koyu |
 | `Tab`, `Shift+Tab` | Düğmeler arasında gezinir, `Enter` basar |
 | `Cmd+Q`, `Cmd+W` | Kapatır |
@@ -157,6 +160,7 @@ Simgeler [Lucide](https://lucide.dev) kümesindendir (ISC lisansı, `assets/icon
 8. **Dosya türü** (`src/filetype.rs`): Yalnızca adın uzantısına bakılır, içerik okunmaz.
 9. **Aynı içerikli dosyalar** (`src/duplicates.rs`): Yalnızca istenince çalışır. 1 MiB ve üstü dosyalardan boyutu aynı olanların önce ilk 16 KiB'ı, sonra tamamı okunup 128 bitlik özetleri karşılaştırılır.
 10. **Kayıt** (`src/snapshot.rs`): Tarama, dosya içerikleri olmadan yol, boyut ve tarihleriyle ikili bir dosyaya yazılır. Açılırken her alan denetlenir. Bozuk dosya hata verir.
+11. **Temizleme** (`src/cleanup.rs`, `src/cleanup/protection.rs`, `src/trash.rs`): Kurallar öğenin adına, bulunduğu klasöre ve yanındakilere bakar, örneğin `target` yanında `Cargo.toml` arar. Ayrı bir listedeki yollar hiçbir durumda taşınmaz: sistem, hesabın ana klasörleri, anahtarlar ve parolalar, e-postalar, mesajlar, iCloud Drive, fotoğraf arşivi, programların verileri ve `.git`. Yol, taşımadan hemen önce yeniden denetlenir. Taşımayı sistemin kendisi yapar: macOS'ta Finder'ın kullandığı işlev, Windows'ta kabuk, Linux'ta `gio trash`.
 
 `packaging/package.sh`, paketi `dist/` altında oluşturur.
 
@@ -180,7 +184,11 @@ Geliştirme kontrolleri: `cargo fmt --check`, `cargo clippy --locked --all-targe
 - Arama kutusu basittir: imleç hep sondadır, metin seçilemez ve Çince gibi dillerin giriş yöntemleri desteklenmez. En büyük 1000 eşleşme listelenir.
 - Pencerede haritada 24 pikselkareden, halkada tam turun yaklaşık binde birinden küçük kalan girdiler çizilmez, yerleri boş kalır. Halka en çok 5 düzey gösterir. Daha derine tıklayarak inilebilir.
 - Yakınlaşma yalnızca açık çizimde görünen klasörler arasında olur. Uzak bir klasöre atlanınca görünüm doğrudan değişir.
-- Yeniden oluşturulabilen klasörler adlarından tanınır (`node_modules`, `.cache`, yanında `Cargo.toml` olan `target` gibi). Bu yalnızca bir ipucudur, silmeden önce içine bakılmalıdır.
+- Temizleme grupları ada ve yere bakan bir ipucudur. 1 MiB'tan küçük öğeler listelenmez, kalması gerekenler 100 MiB'tan itibaren gösterilir.
+- Yer, Çöp Sepeti boşaltılınca açılır. Program sepeti boşaltmaz.
+- Uygulama taşınınca `~/Library` içindeki ayarları ve verileri kalır. macOS'ta çalışan bir uygulama taşınmaz. Bazı klasörler "Tam Disk Erişimi" ister veya sisteme aittir, bu durumda bir ileti gösterilir.
+- Kaydedilmiş taramada, tarama sürerken ve süzgeç açıkken taşıma yapılamaz, çünkü liste gidecek her şeyi göstermez. Terminal yalnızca listeyi gösterir.
+- Linux'ta Çöp Sepeti için `gio` komutu gerekir. Çoğu masaüstüyle birlikte gelir.
 - Aynı içerik araması 1 MiB'tan küçük dosyalara bakmaz. APFS kopyaları gerçekte ortak blok paylaşıyorsa birini silmek yer açmayabilir. Buluttan indirilmemiş dosyaları okumak onların indirilmesine yol açabilir. Süzgeç veya tarama değişince sonuç silinir, arama yeniden başlatılmalıdır.
 - Karşılaştırma yalnızca aynı klasörün taramaları arasında yapılır. Taşınan veya adı değişen dosya bir yerde silinmiş, öbüründe yeni görünür.
 - Kaydedilmiş tarama yalnızca yazıldığı tür sistemde açılır: Windows'ta yazılan Windows'ta, macOS veya Linux'ta yazılan bu ikisinde.

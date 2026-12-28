@@ -1,20 +1,24 @@
 //! What the window shows, without anything that needs a window.
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use super::duplicate_search::DuplicateSearch;
-use super::insights::Insights;
+use super::insights::{CleanupRow, Insights};
 use super::keys::InputMode;
 use super::panel::Panel;
 use super::prepare::{Prepared, Request};
 use crate::browser::{Browser, Movement};
+use crate::cleanup::{self, Safety, Suggestion};
 use crate::compare::Change;
 use crate::filter::Filter;
+use crate::format;
 use crate::scan::{Filesystems, Progress, Scan, ScanControl, ScanReport, Target};
 use crate::search::Matches;
 use crate::snapshot::Snapshot;
+use crate::trash::{self, Item};
 use crate::tree::{NodeId, ROOT};
 
 const CANCELLED: &str = "Scan cancelled.";
@@ -49,6 +53,13 @@ pub enum NoticeKind {
     Problem,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrashJob {
+    Idle,
+    /// The user is asked, or the entries are being moved.
+    Busy,
+}
+
 /// Outcome of an action.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Notice {
@@ -80,6 +91,9 @@ pub struct Model {
     /// Position in the list of a panel, except for the contents of the open folder.
     panel_row: usize,
     pub duplicates: DuplicateSearch,
+    /// Ticked in the list for cleaning up.
+    marked: BTreeSet<NodeId>,
+    pub trash_job: TrashJob,
     /// Outcome of the last action, until the next one.
     pub notice: Option<Notice>,
     pub hovered: Option<NodeId>,
@@ -99,6 +113,8 @@ impl Model {
             panel: None,
             panel_row: 0,
             duplicates: DuplicateSearch::default(),
+            marked: BTreeSet::new(),
+            trash_job: TrashJob::Idle,
             notice: None,
             hovered: None,
         }
@@ -249,6 +265,7 @@ impl Model {
         // These point into the old tree.
         self.hovered = None;
         self.duplicates.reset();
+        self.marked.clear();
         self.panel_row = 0;
         if let Some(search) = &mut self.search {
             search.matches = None;
@@ -391,10 +408,103 @@ impl Model {
             Some(Panel::Files) => insights.files.get(row).copied(),
             Some(Panel::OldFiles) => insights.old_files.get(row).copied(),
             Some(Panel::Types) => None,
-            Some(Panel::Cleanup) => insights.cleanup.get(row).map(|suggestion| suggestion.folder),
+            Some(Panel::Cleanup) => Some(insights.cleanup.get(row)?.suggestion()?.entry),
             Some(Panel::Duplicates) => self.duplicates.rows().get(row)?.file(),
             Some(Panel::Changes) => self.changes()?.get(row)?.node,
         }
+    }
+
+    /// The entry for cleaning up in a row, if that list is open.
+    pub fn suggestion_at(&self, row: usize) -> Option<Suggestion> {
+        let is_shown = self.panel == Some(Panel::Cleanup) && self.matches().is_none();
+        self.insights().filter(|_| is_shown)?.cleanup.get(row)?.suggestion()
+    }
+
+    pub fn is_marked(&self, entry: NodeId) -> bool {
+        self.marked.contains(&entry)
+    }
+
+    pub fn toggle_mark(&mut self, row: usize) {
+        let Some(suggestion) = self.suggestion_at(row) else { return };
+        if suggestion.safety == Safety::Keep {
+            self.problem(suggestion.reason.to_string());
+        } else if !self.marked.remove(&suggestion.entry) {
+            self.marked.insert(suggestion.entry);
+        }
+    }
+
+    /// Ticks everything that programs create again, or takes these ticks away if all are set.
+    pub fn mark_all_safe(&mut self) {
+        let Some(insights) = self.insights() else { return };
+        let found = insights.cleanup.iter().filter_map(|row| CleanupRow::suggestion(*row));
+        let safe: BTreeSet<NodeId> = found
+            .filter(|suggestion| suggestion.safety == Safety::Safe)
+            .map(|suggestion| suggestion.entry)
+            .collect();
+        if safe.is_subset(&self.marked) {
+            self.marked.retain(|entry| !safe.contains(entry));
+        } else {
+            self.marked.extend(safe);
+        }
+    }
+
+    pub fn marked_total(&self) -> (usize, u64) {
+        let Some(browser) = self.browser() else { return (0, 0) };
+        let sizes = self.marked.iter().map(|&entry| browser.node(entry).size);
+        (self.marked.len(), sizes.fold(0, u64::saturating_add))
+    }
+
+    /// The ticked entries while their list is open, or else the selected one.
+    /// The error says why nothing can be moved.
+    pub fn entries_for_trash(&self) -> Result<Vec<Item>, String> {
+        if self.trash_job == TrashJob::Busy {
+            return Err("Something is being moved already.".to_string());
+        }
+        if self.progress().is_some() {
+            return Err("Wait for the scan, the list may be out of date.".to_string());
+        }
+        if self.saved_at.is_some() {
+            return Err("This is a saved scan. Scan the folder again first.".to_string());
+        }
+        if self.filter.is_active() {
+            return Err("Clear the filter first, it hides a part of what would go.".to_string());
+        }
+        let Some(browser) = self.browser() else { return Err("Nothing is selected.".to_string()) };
+        let uses_marks = self.panel == Some(Panel::Cleanup) && self.matches().is_none();
+        let entries: Vec<NodeId> = if uses_marks && !self.marked.is_empty() {
+            self.marked.iter().copied().collect()
+        } else {
+            self.selected_node().into_iter().collect()
+        };
+        if entries.is_empty() {
+            return Err("Nothing is selected.".to_string());
+        }
+        let home = cleanup::home();
+        let items = entries.into_iter().map(|entry| {
+            let path = browser.report().tree.path(entry);
+            match cleanup::protection(&path, home.as_deref()) {
+                Some(protection) => Err(format!("This stays: {}.", protection.reason)),
+                None => Ok(Item { path, bytes: browser.node(entry).size }),
+            }
+        });
+        items.collect()
+    }
+
+    /// Scans again, because only that shows what the disk really looks like now.
+    pub fn finish_trash(&mut self, outcome: &trash::Outcome) -> Option<StartedScan> {
+        self.trash_job = TrashJob::Idle;
+        let started = if outcome.moved > 0 { self.rescan() } else { None };
+        match outcome.problems.as_slice() {
+            [] => self.done(moved_text(outcome)),
+            [first, others @ ..] => {
+                let others =
+                    if others.is_empty() { String::new() } else { format!(" and {} more", others.len()) };
+                self.problem(
+                    format!("{} Not moved: {first}{others}", moved_text(outcome)).trim_start().to_string(),
+                );
+            }
+        }
+        started
     }
 
     fn contents(&self) -> &[NodeId] {
@@ -480,6 +590,14 @@ impl Model {
             change(&mut shown.browser);
         }
     }
+}
+
+fn moved_text(outcome: &trash::Outcome) -> String {
+    if outcome.moved == 0 {
+        return String::new();
+    }
+    let (entries, size) = (format::entries(outcome.moved), format::size(outcome.bytes));
+    format!("Moved {entries} ({size}). Empty the {} to free the space.", trash::NAME)
 }
 
 #[cfg(test)]

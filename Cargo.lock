@@ -424,6 +424,7 @@ version = "0.2.0"
 dependencies = [
  "gpui",
  "gpui_platform",
+ "objc2-foundation 0.3.2",
  "ratatui",
  "rustix",
  "serde_json",

@@ -42,7 +42,9 @@ fn types_have_a_share_of_the_whole() {
 #[test]
 fn cleanup_says_that_nothing_was_deleted() {
     let text = written(Topic::Cleanup, 9);
-    for part in ["1.0 MiB in 1 folder", "Nothing was deleted", "/data/node_modules", "npm install"] {
+    for part in
+        ["Nothing was deleted", "Look first: 1.0 MiB in 1 entry", "/data/node_modules", "No package.json"]
+    {
         assert!(text.contains(&shown(part)), "{part:?} is missing in\n{text}");
     }
 }

@@ -11,6 +11,7 @@ mod panels;
 mod space;
 mod status;
 mod toolbar;
+mod trash;
 
 use gpui::{
     App, ClickEvent, Context, FocusHandle, KeyDownEvent, MouseDownEvent, MouseExitEvent, MouseMoveEvent,
@@ -125,17 +126,17 @@ impl AtlasView {
         }
         if let Some(command) = keys::command_for(&event.keystroke, self.model.input_mode()) {
             self.focus.focus(window, cx);
-            self.run(command, cx);
+            self.run(command, window, cx);
             cx.stop_propagation();
         }
     }
 
     fn on_run(&mut self, Run(command): &Run, window: &mut Window, cx: &mut Context<Self>) {
         self.focus.focus(window, cx);
-        self.run(command.clone(), cx);
+        self.run(command.clone(), window, cx);
     }
 
-    fn run(&mut self, command: Command, cx: &mut Context<Self>) {
+    fn run(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
         if command.needs_result() && self.model.browser().is_none() {
             return;
         }
@@ -159,6 +160,9 @@ impl AtlasView {
             Command::StopComparing => self.model.stop_comparing(),
             Command::ExportCsv => self.export_csv(cx),
             Command::Reveal => self.reveal_selected(cx),
+            Command::ToggleMark => self.model.toggle_mark(self.model.selected_row()),
+            Command::MarkAllSafe => self.model.mark_all_safe(),
+            Command::MoveToTrash => self.ask_before_trash(window, cx),
             Command::TogglePanel(panel) => self.model.toggle_panel(panel),
             Command::ToggleShape => self.shape = self.shape.next(),
             Command::NextColorMode => self.color_mode = self.color_mode.next(),
@@ -266,7 +270,7 @@ fn on_click(
         if !event.is_keyboard() {
             view.focus.focus(window, cx);
         }
-        view.run(command.clone(), cx);
+        view.run(command.clone(), window, cx);
     })
 }
 
