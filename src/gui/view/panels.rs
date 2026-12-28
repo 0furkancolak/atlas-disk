@@ -11,7 +11,7 @@ use gpui::{
 use super::space::{PANEL_WIDTH, Space};
 use super::{AtlasView, on_click};
 use crate::browser::Browser;
-use crate::cleanup::Safety;
+use crate::cleanup::{Safety, Suggestion};
 use crate::compare::Change;
 use crate::date;
 use crate::format;
@@ -312,9 +312,10 @@ impl AtlasView {
             (Some(text), _) => (text, None),
             (None, Some(node)) => {
                 let path = format::clean_name(browser.report().tree.path(node).as_os_str());
-                let reason = self.model.suggestion_at(position).map(|suggestion| suggestion.reason);
+                let suggestion = self.model.suggestion_at(position);
+                let reason = suggestion.map(|suggestion| suggestion.reason);
                 let tip = reason.map_or(path.clone(), |reason| format!("{path}: {reason}"));
-                (self.node_row(browser, node, reason), Some(tip))
+                (self.node_row(browser, node, suggestion), Some(tip))
             }
             (None, None) => return None,
         };
@@ -391,7 +392,7 @@ impl AtlasView {
         Some(Command::SetFilter(filter))
     }
 
-    fn node_row(&self, browser: &Browser, id: NodeId, reason: Option<&str>) -> RowText {
+    fn node_row(&self, browser: &Browser, id: NodeId, suggestion: Option<Suggestion>) -> RowText {
         let node = browser.node(id);
         let row = |note, share| RowText {
             mark: Mark::Icon(icon_of(node)),
@@ -410,7 +411,13 @@ impl AtlasView {
                 let part = share_of(node.size, browser.node(browser.folder()).size);
                 row(note, (!is_extra).then_some(Share { part, color }))
             }
-            Some(Panel::Cleanup) => row(reason.map(str::to_string), None),
+            // Many safe entries have the same name, so the project they are in matters more.
+            Some(Panel::Cleanup) => match suggestion {
+                Some(Suggestion { safety: Safety::LookFirst | Safety::Keep, reason, .. }) => {
+                    row(Some(reason.to_string()), None)
+                }
+                _ => row(Some(folder_text(browser, node)), None),
+            },
             Some(Panel::OldFiles) => row(Some(date::day(node.modified)), None),
             _ => row(Some(folder_text(browser, node)), None),
         }
@@ -514,8 +521,7 @@ fn draw_row(position: usize, text: RowText, tick_box: Option<AnyElement>, theme:
         .gap(px(8.))
         .cursor_pointer()
         .hover(move |style| style.bg(hover))
-        .children(tick_box)
-        .child(mark)
+        .child(tick_box.unwrap_or(mark))
         .child(title)
         .map(|row| match text.note {
             Some(text) => row.child(note(text)),

@@ -310,9 +310,10 @@ fn nothing_is_scanned_until_a_folder_is_chosen() {
 }
 
 /// Holds a project with a folder that cargo creates again, and a node_modules of unknown origin.
-/// They are in the temporary folder, which counts as a part of the system on its own.
+/// The folder stands for the home folder, because the temporary one is a part of the system.
 fn cleanup_model() -> (TempDir, Model) {
-    let root = TempDir::new().unwrap();
+    // A hidden folder, which is the default, would look like the folder of a program.
+    let root = tempfile::Builder::new().prefix("atlas").tempdir().unwrap();
     for folder in ["tool/target", "other/node_modules"] {
         fs::create_dir_all(root.path().join(folder)).unwrap();
         fs::write(root.path().join(folder).join("x"), vec![7; 2_000_000]).unwrap();
