@@ -8,6 +8,7 @@
 - After a scan the window says how much is safe to delete
 - Backups and systems on other disks are protected
 - A scan of `/` on macOS shows every file at its usual path
+- `atlas-disk --mcp` lets Claude Desktop, Claude Code and other assistants ask for reports and suggest what to clean up. It only reads
 - `--show cleanup` prints the same three groups
 
 ## 0.2.0

@@ -26,7 +26,7 @@ English | [Türkçe](README.tr.md) | [Deutsch](README.de.md)
 
 Your disk is almost full, and opening folders one by one to see their size takes hours. The space usually hides where you do not expect it: `node_modules` of old projects, a video that was downloaded twice, a virtual machine nobody opened for a year.
 
-Atlas Disk scans a folder and draws everything in proportion to its size, so the large parts stand out. Then it helps you to clean up: it tells what is safe to delete, what needs a look first and what must stay. Nothing goes without your confirmation, and it does not use the network.
+Atlas Disk scans a folder and draws everything in proportion to its size, so the large parts stand out. Then it helps you to clean up: it tells what is safe to delete, what needs a look first and what must stay. Nothing goes without your confirmation, and Atlas Disk itself does not use the network.
 
 ## Features
 
@@ -36,6 +36,7 @@ Atlas Disk scans a folder and draws everything in proportion to its size, so the
 - **Large files nobody touched.** The largest files that did not change for a year get a list of their own.
 - **Clean up.** Caches, build folders, old installers and applications are listed in three groups: safe to delete, look first, do not delete. What you tick moves to the Trash, so you can put it back.
 - **External disks.** Connected disks are listed with their free space, and a click scans one. Cleaning up works on them too, and backups on them stay protected.
+- **Works with Claude.** Claude Desktop and Claude Code can ask Atlas Disk for a report and suggest what to clean up. This connection only reads.
 - **Protected data.** System folders, passwords, mail, photo libraries and the history of projects cannot be deleted from the window, whatever you select.
 - **Comparison with an earlier scan.** You can save a scan and see later what grew since then.
 - **Filter and search.** Narrow the result down by size, age and type, or search by name.
@@ -93,6 +94,29 @@ When you open the app, it shows your disks and lets you choose a folder. After t
 | `Cmd+S`, `Cmd+D` | Save the scan, compare with a saved one |
 
 On Linux and Windows it is `Ctrl` instead of `Cmd`. In the terminal, `/` searches and `q` quits.
+
+## Connect Claude
+
+With Claude Code, one command is enough:
+
+```sh
+claude mcp add --scope user atlas-disk -- atlas-disk --mcp
+```
+
+For Claude Desktop, open Settings, Developer, Edit Config, add this and start Claude again. On Windows and Linux, `command` is the path that `where atlas-disk` or `which atlas-disk` prints:
+
+```json
+{
+  "mcpServers": {
+    "atlas-disk": {
+      "command": "/Applications/Atlas Disk.app/Contents/MacOS/atlas-disk",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+Then you can ask, for example, "What can I clean up on my external disk?" Claude sees names, sizes and dates of files, not their contents. It cannot delete anything through this connection. You move entries to the Trash yourself in the window. The same connection works with other assistants that support the Model Context Protocol (MCP).
 
 ## Limits
 

@@ -10,8 +10,17 @@ use crate::scan::{Filesystems, Target};
 mod values;
 
 pub const DEFAULT_FOLDER_COUNT: usize = 20;
-const LONG_OPTIONS_WITHOUT_VALUE: [&str; 8] =
-    ["--help", "--version", "--plain", "--json", "--csv", "--gui", "--choose-folder", "--all-filesystems"];
+const LONG_OPTIONS_WITHOUT_VALUE: [&str; 9] = [
+    "--help",
+    "--version",
+    "--plain",
+    "--json",
+    "--csv",
+    "--gui",
+    "--choose-folder",
+    "--all-filesystems",
+    "--mcp",
+];
 
 pub const HELP: &str = "\
 atlas-disk: shows what takes up disk space. In the terminal it only reads.
@@ -49,6 +58,10 @@ Other options:
   -h, --help             Show this help
   -V, --version          Show the version
 
+AI assistants:
+      --mcp              Answer an assistant such as Claude over the Model Context
+                         Protocol. It can ask for reports, but not delete anything
+
 Treemap keys:
   up/down or k/j         Select an entry
   PgUp/PgDn, Home/End    Move faster
@@ -64,6 +77,8 @@ Treemap keys:
 pub enum Command {
     Help,
     Version,
+    /// Answers an AI assistant.
+    Mcp,
     Scan(ScanRequest),
 }
 
@@ -129,6 +144,7 @@ pub fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Command, S
         match option {
             Some("-h" | "--help") => return Ok(Command::Help),
             Some("-V" | "--version") => return Ok(Command::Version),
+            Some("--mcp") => return Ok(Command::Mcp),
             Some("-p" | "--plain") => parsed.set_output(OutputMode::Plain)?,
             Some("--json") => parsed.set_output(OutputMode::Json)?,
             Some("--csv") => parsed.set_output(OutputMode::Csv)?,

@@ -36,6 +36,7 @@ Atlas Disk klasörü tarar ve her şeyi boyutuyla orantılı çizer, büyük ola
 - **Uzun süredir dokunulmayan büyük dosyalar.** Bir yıldır değişmeyen en büyük dosyaların ayrı bir listesi vardır.
 - **Temizleme.** Önbellekler, derleme klasörleri, eski kurulum dosyaları ve uygulamalar üç grupta listelenir: güvenle silinebilir, önce bakılmalı, silinmemeli. İşaretledikleriniz Çöp Sepeti'ne taşınır, isterseniz geri alabilirsiniz.
 - **Harici diskler.** Bağlı diskler boş alanlarıyla listelenir, tıklayınca taranır. Temizleme onlarda da çalışır, içlerindeki yedekler korunur.
+- **Claude ile çalışır.** Claude Desktop ve Claude Code, Atlas Disk'ten rapor alıp neyin temizlenebileceğini önerebilir. Bu bağlantı yalnızca okur.
 - **Korunan veriler.** Sistem klasörleri, parolalar, e-postalar, fotoğraf arşivi ve proje geçmişi, seçilse bile pencereden silinemez.
 - **Eski taramayla karşılaştırma.** Taramayı saklayabilir, o günden beri neyin büyüdüğünü sonra görebilirsiniz.
 - **Süzgeç ve arama.** Sonuç boyuta, yaşa ve türe göre daraltılabilir, ada göre aranabilir.
@@ -93,6 +94,29 @@ Uygulama açılınca disklerinizi gösterir, dilerseniz bir klasör de seçebili
 | `Cmd+S`, `Cmd+D` | Taramayı saklar, saklanan bir taramayla karşılaştırır |
 
 Linux ve Windows'ta `Cmd` yerine `Ctrl` kullanılır. Terminalde `/` arar, `q` çıkar.
+
+## Claude bağlantısı
+
+Claude Code için tek komut yeterlidir:
+
+```sh
+claude mcp add --scope user atlas-disk -- atlas-disk --mcp
+```
+
+Claude Desktop'ta Settings, Developer, Edit Config yolundan açılan dosyaya şunu ekleyip Claude'u yeniden başlatabilirsiniz. Windows ve Linux'ta `command` değeri, `where atlas-disk` ya da `which atlas-disk` komutunun yazdığı yoldur:
+
+```json
+{
+  "mcpServers": {
+    "atlas-disk": {
+      "command": "/Applications/Atlas Disk.app/Contents/MacOS/atlas-disk",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+Ardından örneğin "Harici diskimde neyi temizleyebilirim?" diye sorabilirsiniz. Claude dosyaların adını, boyutunu ve tarihini görür, içeriğini görmez. Bu bağlantıyla hiçbir şey silemez, öğeleri pencerede kendiniz Çöp Sepeti'ne taşırsınız. Aynı bağlantı, Model Context Protocol (MCP) destekleyen diğer asistanlarla da çalışır.
 
 ## Sınırlar
 

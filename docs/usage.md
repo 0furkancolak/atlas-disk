@@ -95,6 +95,7 @@ Names that do not fit are shortened with `…`, and sizes that do not fit are le
 | `--gui` | Opens the window, if the program was built with the `gui` feature |
 | `--choose-folder` | Opens the window and lets you choose the folder there |
 | `--all-filesystems` | Also scans other file systems that are mounted below the folder |
+| `--mcp` | Answers an AI assistant over the Model Context Protocol, see [Connect Claude](../README.md#connect-claude) |
 
 The filter applies to the treemap, the window and every output. `--save` always saves the whole scan.
 
@@ -162,6 +163,7 @@ The icons come from [Lucide](https://lucide.dev) (ISC licence, `assets/icons/LIC
 9. **Files with the same contents** (`src/duplicates.rs`): This runs only when you ask for it. Among files of 1 MiB and more, those of equal size are read, first their first 16 KiB and then in full, and their 128 bit hashes are compared.
 10. **Saved scan** (`src/snapshot.rs`): The scan is written to a binary file with paths, sizes and dates, without the contents of files. Every field is checked when it is opened, and a damaged file gives an error.
 11. **Cleaning up** (`src/cleanup.rs`, `src/cleanup/protection.rs`, `src/trash.rs`): Rules look at the name of an entry, its folder and what is beside it, such as `Cargo.toml` beside `target`. A separate list of paths can never be moved: the system, the main folders of the account, keys and passwords, mail, messages, iCloud Drive, photo libraries, the data of programs and `.git`. The path is checked again right before the move. Entries go to the Trash through the system itself: the function that Finder uses on macOS, the shell on Windows and `gio trash` on Linux.
+12. **AI assistants** (`src/mcp.rs`, `src/mcp/reports.rs`): The assistant starts `atlas-disk --mcp` itself and talks to it over standard input and output, no port is opened. There are two tools: `list_disks` and `disk_report` with the topics of `--show`. The last scan is kept in memory until the assistant closes the connection. After 45 seconds a long scan answers that it is still running, and the next call goes on. What the assistant reads, it sends to its own provider.
 
 `packaging/package.sh` creates the package below `dist/`.
 

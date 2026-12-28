@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::ptr::null_mut;
 
 use windows_sys::Win32::Storage::FileSystem::{
-    FILE_READ_ONLY_VOLUME, GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW,
+    GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW,
 };
 
 use super::Disk;
@@ -12,6 +12,8 @@ use super::Disk;
 /// The numbers of `GetDriveTypeW`. Network and optical drives are left out.
 const DRIVE_REMOVABLE: u32 = 2;
 const DRIVE_FIXED: u32 = 3;
+/// One of the flags of `GetVolumeInformationW`.
+const FILE_READ_ONLY_VOLUME: u32 = 0x0008_0000;
 /// The longest name of a disk, and the zero at its end.
 const MAX_NAME: usize = 261;
 

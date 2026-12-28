@@ -15,6 +15,7 @@ mod gui;
 mod insight;
 mod json;
 mod launch;
+mod mcp;
 mod new_file;
 mod plain;
 mod scan;
@@ -54,6 +55,7 @@ fn main() -> ExitCode {
             println!("atlas-disk {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
+        Ok(Command::Mcp) => exit_code(mcp::serve(io::stdin().lock(), io::stdout().lock())),
         Ok(Command::Scan(request)) => run(&request),
         Err(message) => {
             eprintln!("atlas-disk: {message}\nTry 'atlas-disk --help'.");
@@ -68,8 +70,14 @@ fn run(request: &ScanRequest) -> ExitCode {
         return ExitCode::FAILURE;
     }
     match scan_and_show(request) {
-        Ok(Outcome::Finished) => ExitCode::SUCCESS,
         Ok(Outcome::Interrupted) => ExitCode::from(EXIT_INTERRUPTED),
+        outcome => exit_code(outcome.map(|_| ())),
+    }
+}
+
+fn exit_code(result: io::Result<()>) -> ExitCode {
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
         // The reader left early, as in `atlas-disk --plain | head`.
         Err(error) if error.kind() == ErrorKind::BrokenPipe => ExitCode::SUCCESS,
         Err(error) => {

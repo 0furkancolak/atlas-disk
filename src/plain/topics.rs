@@ -64,7 +64,7 @@ fn write_cleanup(tree: &Tree, found: &[Suggestion], count: usize, output: &mut i
     Ok(())
 }
 
-fn write_duplicates(
+pub fn write_duplicates(
     tree: &Tree,
     found: &Duplicates,
     count: usize,

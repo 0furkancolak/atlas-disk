@@ -36,6 +36,7 @@ Atlas Disk durchsucht einen Ordner und zeichnet alles im Verhältnis zu seiner G
 - **Große Dateien, die niemand mehr anfasst.** Die größten seit einem Jahr unveränderten Dateien haben eine eigene Liste.
 - **Aufräumen.** Caches, Build-Ordner, alte Installationsdateien und Programme stehen in drei Gruppen: gefahrlos löschbar, erst ansehen, nicht löschen. Was Sie ankreuzen, kommt in den Papierkorb und lässt sich zurücklegen.
 - **Externe Laufwerke.** Angeschlossene Laufwerke stehen mit ihrem freien Platz in einer Liste, ein Klick durchsucht eines davon. Aufräumen funktioniert auch dort, Backups darauf bleiben geschützt.
+- **Funktioniert mit Claude.** Claude Desktop und Claude Code können Atlas Disk nach einem Bericht fragen und Vorschläge zum Aufräumen machen. Diese Verbindung liest nur.
 - **Geschützte Daten.** Systemordner, Passwörter, E-Mails, Fotomediathek und Projektverläufe lassen sich im Fenster nicht löschen, auch wenn sie ausgewählt sind.
 - **Vergleich mit einem früheren Stand.** Sie können einen Scan speichern und später sehen, was seitdem gewachsen ist.
 - **Filter und Suche.** Das Ergebnis lässt sich nach Größe, Alter und Typ eingrenzen und nach Namen durchsuchen.
@@ -93,6 +94,29 @@ Nach dem Öffnen zeigt die App Ihre Laufwerke, und Sie können auch einen Ordner
 | `Cmd+S`, `Cmd+D` | Scan speichern, mit einem gespeicherten vergleichen |
 
 Unter Linux und Windows gilt `Ctrl` statt `Cmd`. Im Terminal sucht `/`, und `q` beendet das Programm.
+
+## Claude verbinden
+
+Für Claude Code genügt ein Befehl:
+
+```sh
+claude mcp add --scope user atlas-disk -- atlas-disk --mcp
+```
+
+In Claude Desktop öffnen Sie Settings, Developer, Edit Config, fügen diesen Eintrag hinzu und starten Claude neu. Unter Windows und Linux ist `command` der Pfad, den `where atlas-disk` oder `which atlas-disk` ausgibt:
+
+```json
+{
+  "mcpServers": {
+    "atlas-disk": {
+      "command": "/Applications/Atlas Disk.app/Contents/MacOS/atlas-disk",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+Danach können Sie zum Beispiel fragen: "Was kann ich auf meinem externen Laufwerk aufräumen?" Claude sieht Namen, Größen und Daten der Dateien, nicht ihren Inhalt. Löschen kann es über diese Verbindung nichts, in den Papierkorb verschieben Sie selbst im Fenster. Die Verbindung funktioniert auch mit anderen Assistenten, die das Model Context Protocol (MCP) unterstützen.
 
 ## Grenzen
 

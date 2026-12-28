@@ -95,6 +95,7 @@ Sığmayan adlar `…` ile kısaltılır, sığmayan boyutlar kutuya yazılmaz. 
 | `--gui` | Pencereyi açar (`gui` özelliğiyle derlendiyse) |
 | `--choose-folder` | Pencereyi açar, taranacak klasörü orada seçtirir |
 | `--all-filesystems` | Klasörün altına bağlanmış başka dosya sistemlerini de tarar |
+| `--mcp` | Bir yapay zekâ asistanına Model Context Protocol ile yanıt verir, bkz. [Claude bağlantısı](../README.tr.md#claude-bağlantısı) |
 
 Süzgeç: Treemap, pencere ve bütün çıktılar için geçerlidir. `--save` ise her zaman taramanın tamamını kaydeder.
 
@@ -162,6 +163,7 @@ Simgeler [Lucide](https://lucide.dev) kümesindendir (ISC lisansı, `assets/icon
 9. **Aynı içerikli dosyalar** (`src/duplicates.rs`): Yalnızca istenince çalışır. 1 MiB ve üstü dosyalardan boyutu aynı olanların önce ilk 16 KiB'ı, sonra tamamı okunup 128 bitlik özetleri karşılaştırılır.
 10. **Kayıt** (`src/snapshot.rs`): Tarama, dosya içerikleri olmadan yol, boyut ve tarihleriyle ikili bir dosyaya yazılır. Açılırken her alan denetlenir. Bozuk dosya hata verir.
 11. **Temizleme** (`src/cleanup.rs`, `src/cleanup/protection.rs`, `src/trash.rs`): Kurallar öğenin adına, bulunduğu klasöre ve yanındakilere bakar, örneğin `target` yanında `Cargo.toml` arar. Ayrı bir listedeki yollar hiçbir durumda taşınmaz: sistem, hesabın ana klasörleri, anahtarlar ve parolalar, e-postalar, mesajlar, iCloud Drive, fotoğraf arşivi, programların verileri ve `.git`. Yol, taşımadan hemen önce yeniden denetlenir. Taşımayı sistemin kendisi yapar: macOS'ta Finder'ın kullandığı işlev, Windows'ta kabuk, Linux'ta `gio trash`.
+12. **Yapay zekâ asistanları** (`src/mcp.rs`, `src/mcp/reports.rs`): Asistan `atlas-disk --mcp` komutunu kendisi başlatır, standart girdi ve çıktı üzerinden konuşur, port açılmaz. İki araç vardır: `list_disks` ve `--show` konularını veren `disk_report`. Son tarama, bağlantı kapanana kadar bellekte tutulur. Uzun bir tarama 45 saniye sonra sürdüğünü bildirir, sonraki çağrı kaldığı yerden devam eder. Asistan okuduğu raporu kendi sağlayıcısına gönderir.
 
 `packaging/package.sh`, paketi `dist/` altında oluşturur.
 

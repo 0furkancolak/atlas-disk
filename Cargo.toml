@@ -11,6 +11,8 @@ categories = ["command-line-utilities", "filesystem"]
 publish = false
 
 [dependencies]
+# Reads the messages of AI assistants.
+serde_json = "1"
 ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
 gpui = { version = "0.3.0", default-features = false, optional = true }
 gpui_platform = { version = "0.3.0", default-features = false, features = [
@@ -49,7 +51,6 @@ windows-sys = { version = "0.61.2", features = [
 gui = ["dep:gpui", "dep:gpui_platform", "dep:objc2-foundation", "dep:rustix"]
 
 [dev-dependencies]
-serde_json = "1"
 tempfile = "3"
 
 [target.'cfg(unix)'.dev-dependencies]

@@ -6,6 +6,7 @@ use std::io::{self, IsTerminal, Write};
 use std::path::Path;
 use std::time::Duration;
 
+use crate::duplicates::Duplicates;
 use crate::format;
 use crate::scan::{Progress, Scan, ScanReport};
 use crate::snapshot::Snapshot;
@@ -31,12 +32,34 @@ pub enum Topic {
 }
 
 pub fn run(report: &ScanReport, topic: Topic, count: usize) -> io::Result<()> {
-    let mut output = io::stdout().lock();
-    match topic {
-        Topic::Folders => write_largest_folders(report, count, &mut output)?,
-        _ => topics::write(report, topic, count, &mut output)?,
-    }
+    write(report, topic, count, &mut io::stdout().lock())?;
     write_omissions(report, &mut io::stderr())
+}
+
+fn write(report: &ScanReport, topic: Topic, count: usize, output: &mut impl Write) -> io::Result<()> {
+    match topic {
+        Topic::Folders => write_largest_folders(report, count, output),
+        _ => topics::write(report, topic, count, output),
+    }
+}
+
+/// The same with everything in one text.
+pub fn text(report: &ScanReport, topic: Topic, count: usize) -> io::Result<String> {
+    let mut output = Vec::new();
+    write(report, topic, count, &mut output)?;
+    finish_text(report, output)
+}
+
+pub fn duplicates_text(report: &ScanReport, found: &Duplicates, count: usize) -> io::Result<String> {
+    let mut output = Vec::new();
+    topics::write_duplicates(&report.tree, found, count, &mut output)?;
+    finish_text(report, output)
+}
+
+fn finish_text(report: &ScanReport, mut output: Vec<u8>) -> io::Result<String> {
+    writeln!(output)?;
+    write_omissions(report, &mut output)?;
+    Ok(String::from_utf8_lossy(&output).into_owned())
 }
 
 /// Prints what changed since an earlier scan of the same folder.
