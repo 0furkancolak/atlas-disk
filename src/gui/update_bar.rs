@@ -5,7 +5,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use gpui::{
-    Context, FocusHandle, FontWeight, Hsla, MouseButton, Role, Stateful, Window, actions, div, prelude::*, px,
+    App, Context, FocusHandle, FontWeight, Hsla, MouseButton, Role, Stateful, Window, actions, div,
+    prelude::*, px,
 };
 
 use crate::update::choice::{self, Checks};
@@ -59,11 +60,11 @@ impl UpdateBar {
     /// Looks once after the start and then every day. Also answers the two actions of the menus.
     pub fn new(look: Look, focus_of_window: FocusHandle, cx: &mut Context<Self>) -> Self {
         let bar = cx.weak_entity();
-        cx.on_action(move |_: &LookForUpdate, cx| {
+        App::on_action(cx, move |_: &LookForUpdate, cx| {
             let _ = bar.update(cx, |bar, cx| bar.look(Asked::ByUser, cx));
         });
         let bar = cx.weak_entity();
-        cx.on_action(move |_: &ChangeUpdateChecks, cx| {
+        App::on_action(cx, move |_: &ChangeUpdateChecks, cx| {
             let _ = bar.update(cx, Self::change_checks);
         });
         // Builds of developers are never the released version.

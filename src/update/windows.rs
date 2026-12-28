@@ -3,6 +3,7 @@
 use std::fs;
 use std::io;
 use std::path::Path;
+use std::process::Stdio;
 
 use super::{Version, fetch, quiet, succeeded};
 
@@ -54,7 +55,9 @@ fn is_hash(text: &str) -> bool {
 pub fn install(_program: &Path, installer: &Path, _version: Version) -> io::Result<()> {
     // `/startagain` is read by packaging/windows/setup.iss.
     let arguments = ["/SILENT", "/NORESTART", "/STARTAGAIN=yes"];
-    std::process::Command::new(installer).args(arguments).spawn().map(drop)
+    // The window has closed its console, so its output cannot be passed on.
+    let mut setup = quiet(installer);
+    setup.args(arguments).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map(drop)
 }
 
 #[cfg(test)]

@@ -184,8 +184,8 @@ impl AtlasView {
             Command::ToggleShape => self.shape = self.shape.next(),
             Command::NextColorMode => self.color_mode = self.color_mode.next(),
             Command::ChangeTheme => self.theme_choice = self.theme_choice.next(),
-            Command::LookForUpdate => cx.dispatch_action(&LookForUpdate),
-            Command::ChangeUpdateChecks => cx.dispatch_action(&ChangeUpdateChecks),
+            Command::LookForUpdate => window.dispatch_action(Box::new(LookForUpdate), cx),
+            Command::ChangeUpdateChecks => window.dispatch_action(Box::new(ChangeUpdateChecks), cx),
             Command::SetFilter(filter) => {
                 if self.model.set_filter(filter) {
                     self.prepare_again(cx);

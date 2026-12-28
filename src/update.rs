@@ -14,6 +14,7 @@ mod system;
 
 pub mod choice;
 
+use std::ffi::OsStr;
 use std::fmt;
 use std::fs;
 use std::io;
@@ -128,7 +129,7 @@ fn curl(seconds: &str) -> Command {
 }
 
 /// Without input, and on Windows without a console window.
-fn quiet(program: &str) -> Command {
+fn quiet(program: impl AsRef<OsStr>) -> Command {
     let mut command = Command::new(program);
     command.stdin(Stdio::null());
     #[cfg(windows)]
